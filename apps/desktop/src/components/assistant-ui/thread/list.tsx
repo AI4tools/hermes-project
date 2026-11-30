@@ -48,6 +48,7 @@ import { PendingApprovalStack } from '../tool/approval'
 
 import { responseMessageRole, ResponseMessages } from './response-group'
 import { holdSessionSwitching } from './session-switching'
+import { attachSmoothWheel } from './smooth-wheel'
 import { resolveShowEarlierAction, shouldAutoShowEarlier, useTranscriptWindow } from './transcript-window'
 import { useMessagesBelow } from './use-messages-below'
 import { useStickyPromptClip } from './use-sticky-prompt-clip'
@@ -1495,6 +1496,27 @@ const ThreadMessageListInner: FC<ThreadMessageListProps> = ({
       el.removeEventListener('wheel', onWheel)
     }
   }, [hiddenCount, isAtBottom, olderAvailable, scrollRef, showEarlier])
+
+  // Damped wheel scrolling: a discrete notch glides over ~8 frames instead of
+  // landing as one hard jump (this build's ScrollAnimator produced no visible
+  // interpolation — see smooth-wheel.ts). Trackpad deltas stay with the
+  // platform. The impulse callback runs before the first frame so an upward
+  // wheel breaks bottom-follow synchronously, as the restore path already does.
+  useEffect(() => {
+    const el = scrollRef.current
+
+    if (!el) {
+      return
+    }
+
+    return attachSmoothWheel(el, {
+      onImpulse: deltaY => {
+        if (deltaY < 0) {
+          stopScroll()
+        }
+      }
+    })
+  }, [scrollRef, stopScroll])
 
   useLayoutEffect(() => {
     const el = scrollRef.current
