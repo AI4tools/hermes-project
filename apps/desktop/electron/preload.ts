@@ -53,6 +53,13 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
   // Config-repo snapshot/restore: the main process runs HERMES_HOME/scripts/
   // config-repo.ps1 and returns its log lines. No secret crosses this bridge.
   configRepo: { run: (action: 'status' | 'snapshot' | 'restore') => ipcRenderer.invoke('hermes:config-repo:run', action) },
+  // In-app update: manifest → stage (download+hash) → applied at quit.
+  appUpdate: {
+    manifest: () => ipcRenderer.invoke('hermes:app-update:manifest'),
+    stage: (request: { url: string; sha256: string; size: number; version: string }) => ipcRenderer.invoke('hermes:app-update:stage', request),
+    pending: () => ipcRenderer.invoke('hermes:app-update:pending'),
+    applyNow: () => ipcRenderer.invoke('hermes:app-update:apply-now')
+  },
   getConnection: (profile, opts) => ipcRenderer.invoke('hermes:connection', profile, opts),
   // Loopback origin that hosts YouTube's player for the file:// renderer.
   getEmbedHostOrigin: () => ipcRenderer.invoke('hermes:embed-host:origin'),

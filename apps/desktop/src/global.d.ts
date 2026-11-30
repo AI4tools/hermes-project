@@ -225,6 +225,17 @@ declare global {
       getBootProgress: () => Promise<DesktopBootProgress>
       // Config-repo snapshot/restore (settings → backup & migration).
       // Main runs HERMES_HOME/scripts/config-repo.ps1; `lines` is its log tail.
+      // In-app update (GitHub Releases channel): manifest text → stage → applied at quit.
+      appUpdate?: {
+        manifest: () => Promise<{ ok: boolean; url: string; text?: string; error?: string }>
+        stage: (request: { url: string; sha256: string; size: number; version: string }) => Promise<{
+          ok: boolean
+          error?: string
+          pending?: { version: string; sha256: string; size: number; stagedAt: string; asarPath: string }
+        }>
+        pending: () => Promise<{ version: string; sha256: string; size: number; stagedAt: string; asarPath: string } | null>
+        applyNow: () => Promise<{ status: 'none' | 'applied' | 'error'; reason?: string; version?: string }>
+      }
       configRepo?: {
         run: (action: 'status' | 'snapshot' | 'restore') => Promise<{
           ok: boolean

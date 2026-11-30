@@ -55,6 +55,7 @@ import {
   withRetry
 } from './api-transport'
 import { appIconCandidates, resolveAppIcon, shouldOverrideDockIcon } from './app-icon'
+import { registerAppUpdateIpc, applyPendingUpdate } from './app-update'
 import { registerConfigRepoIpc } from './config-repo'
 import { stageAppInstallerFile } from './app-installer-file'
 import { createAppRelauncher, relaunchApp } from './app-relaunch'
@@ -1319,6 +1320,25 @@ const ACTIVE_HERMES_ROOT = path.join(HERMES_HOME, 'hermes-agent')
 // Config-repo snapshot/restore (settings → backup & migration). Registered once
 // at module init; the script owns the "repo must be private" gate.
 registerConfigRepoIpc({ home: HERMES_HOME })
+
+// In-app update channel (GitHub Releases of AI4tools/hermes-project).
+// A staged delta is applied at QUIT, never while this process is running: the
+// archive is memory-mapped by the live renderer, so the swap belongs to the
+// moment the app is going down and the next launch picks up the new bytes.
+const APP_RESOURCES_DIR = IS_PACKAGED ? process.resourcesPath : path.join(APP_ROOT, 'resources')
+registerAppUpdateIpc(APP_RESOURCES_DIR)
+
+app.on('will-quit', () => {
+  try {
+    const result = applyPendingUpdate(APP_RESOURCES_DIR)
+
+    if (result.status !== 'none') {
+      rememberLog(`[update] staged apply: ${result.status} ${result.version ?? result.reason ?? ''}`)
+    }
+  } catch (error) {
+    rememberLog(`[update] staged apply failed: ${String(error)}`)
+  }
+})
 setNoConsoleGitRoots([!IS_PACKAGED ? SOURCE_REPO_ROOT : null, ACTIVE_HERMES_ROOT])
 // VENV_ROOT — venv lives inside the repo, exactly like install.ps1 does it.
 const VENV_ROOT = path.join(ACTIVE_HERMES_ROOT, 'venv')
