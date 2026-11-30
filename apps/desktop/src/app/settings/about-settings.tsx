@@ -1,18 +1,18 @@
 import { useStore } from '@nanostores/react'
 import { type ReactElement, useEffect } from 'react'
 
-import { UpdateStatusCard, VersionHero } from '@/components/update-status'
+import { VersionHero } from '@/components/update-status'
 import { VersionDetails } from '@/components/version-details'
 import { useI18n } from '@/i18n'
 import { RefreshCw } from '@/lib/icons'
 import { $cloudOwnsUpdates } from '@/store/cloud-updates'
 import { $connection } from '@/store/session'
-import { $desktopVersion, checkBackendUpdates, refreshDesktopVersion } from '@/store/updates'
+import { $desktopVersion, refreshDesktopVersion } from '@/store/updates'
 
 import { SectionHeading, SettingsContent } from './primitives'
 import { SETTING_IDS, settingElementId } from './settings-manifest'
 import { UninstallSection } from './uninstall-section'
-import { UpdateChannelRow } from './update-channel-row'
+import { UpdateChannelCard } from './update-channel-card'
 import { useSettingDeepLink } from './use-setting-deep-link'
 
 interface AboutSettingsProps {
@@ -48,12 +48,12 @@ function AppUpdatesSettings({ includeUninstall }: AppUpdatesSettingsProps): Reac
 
   // Refresh the running version when About opens or the active gateway changes.
   useEffect((): void => {
+    // Only the running build's identity is refreshed here. The upstream update
+    // checks (desktop AND backend) are deliberately not driven from this panel:
+    // this fork is served by its own manifest, and the official check is what
+    // produced the "GitHub API rate limit" banner.
     void refreshDesktopVersion()
-
-    if (showBackend) {
-      void checkBackendUpdates()
-    }
-  }, [connection, showBackend])
+  }, [connection])
 
   return (
     <SettingsContent>
@@ -63,10 +63,13 @@ function AppUpdatesSettings({ includeUninstall }: AppUpdatesSettingsProps): Reac
           <>
             <SectionHeading icon={RefreshCw} title={t.settings.about.updates} />
             <div className="grid gap-3" id={settingElementId(SETTING_IDS.about.updates)}>
-              <UpdateStatusCard target="client" version={version} />
-              <UpdateChannelRow />
-              {/* Client and remote backend updates are independent. Only the client has release notes. */}
-              {showBackend && <UpdateStatusCard showReleaseNotes={false} target="backend" version={version} />}
+              {/* This fork ships its own channel: the update card reads
+                  releases/latest/download/latest.json from AI4tools/hermes-project
+                  and stages app.asar. The upstream cards are gone on purpose — they
+                  queried the official stable channel through the anonymous GitHub
+                  API (60 req/h, shared by the proxy IP), which is why this panel
+                  used to show "cannot reach the update server". */}
+              <UpdateChannelCard />
             </div>
           </>
         )}
