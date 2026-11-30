@@ -48,7 +48,6 @@ import { PendingApprovalStack } from '../tool/approval'
 
 import { responseMessageRole, ResponseMessages } from './response-group'
 import { holdSessionSwitching } from './session-switching'
-import { attachSmoothWheel } from './smooth-wheel'
 import { resolveShowEarlierAction, shouldAutoShowEarlier, useTranscriptWindow } from './transcript-window'
 import { useMessagesBelow } from './use-messages-below'
 import { useStickyPromptClip } from './use-sticky-prompt-clip'
@@ -1497,26 +1496,17 @@ const ThreadMessageListInner: FC<ThreadMessageListProps> = ({
     }
   }, [hiddenCount, isAtBottom, olderAvailable, scrollRef, showEarlier])
 
-  // Damped wheel scrolling: a discrete notch glides over ~8 frames instead of
-  // landing as one hard jump (this build's ScrollAnimator produced no visible
-  // interpolation — see smooth-wheel.ts). Trackpad deltas stay with the
-  // platform. The impulse callback runs before the first frame so an upward
-  // wheel breaks bottom-follow synchronously, as the restore path already does.
-  useEffect(() => {
-    const el = scrollRef.current
-
-    if (!el) {
-      return
-    }
-
-    return attachSmoothWheel(el, {
-      onImpulse: deltaY => {
-        if (deltaY < 0) {
-          stopScroll()
-        }
-      }
-    })
-  }, [scrollRef, stopScroll])
+  // Damped wheel scrolling is deliberately NOT attached here.
+  //
+  // `use-stick-to-bottom` is the transcript's single scroll owner: it writes
+  // scrollTop on resize-follow and on restore, and the transcript anchors its
+  // viewport around those writes. A second writer that animates scrollTop over
+  // ~8 frames loses every race with it — a virtualized row materializing grows
+  // scrollHeight, the owner re-applies its target, and the view snaps back. In
+  // practice that reads as the view retreating notch by notch, which is worse
+  // than the hard jump it was meant to smooth. `smooth-wheel.ts` stays in the
+  // tree (and keeps its unit tests) for the day the animation can be folded
+  // INTO the owner instead of competing with it.
 
   useLayoutEffect(() => {
     const el = scrollRef.current
