@@ -35,6 +35,7 @@ import { ensureGatewayAgent } from '@/store/profile'
 import { $settingsScopeProfile } from '@/store/settings-scope'
 
 import { CLOUD_AGENT_PARAM } from './backup-palette'
+import { ConfigRepoCard } from './config-repo-card'
 import { AgentList, ConfirmPanel, OrgPicker, Outcome, ProgressSteps } from './backup-transfer-views'
 import { SettingsContent, SettingsSection } from './primitives'
 import { WebappOauthPasteField } from './webapp-oauth-paste-field'
@@ -359,6 +360,7 @@ export function BackupSettings() {
     <SettingsContent>
       {transfer && <p className="mb-4 pt-2 text-xs text-muted-foreground">{copy.intro}</p>}
       <BackupCard copy={copy} owner={owner} />
+      <ConfigRepoCard />
       {transfer && <TransferCard copy={copy} hint={hint} owner={owner} />}
     </SettingsContent>
   )

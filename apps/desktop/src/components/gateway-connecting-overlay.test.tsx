@@ -57,7 +57,11 @@ afterEach(cleanup)
 // The connecting overlay renders "CONN" + a scrambled tail inside one
 // uppercase span; match that node specifically so the recovery overlay's
 // "Lost connection…" copy doesn't read as a false positive.
+// The overlay's centre used to be the decoded "CONNECTING" word; it is now the
+// boot splash (block grid + progress bar). Accept either marker so the helper
+// keeps asserting "the initial boot overlay is up", not one particular artwork.
 const isConnectingShown = () =>
+  Boolean(document.querySelector('[data-slot="boot-splash"]')) ||
   screen.queryAllByText((_, el) => /^CONN[/\\|\-_=+<>~:*A-Z]*$/.test(el?.textContent?.trim() ?? '')).length > 0
 
 const isRecoveryShown = () =>

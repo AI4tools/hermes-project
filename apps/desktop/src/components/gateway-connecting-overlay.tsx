@@ -3,6 +3,7 @@ import { useStore } from '@nanostores/react'
 import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { BootSplash } from '@/components/boot/boot-splash'
 import { DecodeText } from '@/components/ui/decode-text'
 import { prefersReducedMotion } from '@/hooks/use-media-query'
 import { useI18n } from '@/i18n'
@@ -59,6 +60,8 @@ function isInitialConnect(
 }
 
 interface ConnectingOverlayViewProps {
+  /** Live boot state: drives the block grid + progress bar. */
+  boot: DesktopBootState
   decoding: boolean
   onExit: (() => void) | null
   phase: Phase
@@ -79,7 +82,7 @@ function SlowSetupStart({ onExit }: { onExit: () => void }) {
   )
 }
 
-function ConnectingOverlayView({ decoding, onExit, phase }: ConnectingOverlayViewProps) {
+function ConnectingOverlayView({ boot, decoding, onExit, phase }: ConnectingOverlayViewProps) {
   const leaving = phase !== 'live'
   const overlayHidden = phase === 'overlay-out' || phase === 'gone'
 
@@ -97,17 +100,14 @@ function ConnectingOverlayView({ decoding, onExit, phase }: ConnectingOverlayVie
       {onExit ? (
         <SlowSetupStart onExit={onExit} />
       ) : (
-        <DecodeText
-          active={decoding}
+        <div
           className={cn(
-            'pl-[0.4em] text-(--theme-primary) transition duration-300 ease-out',
+            'transition duration-300 ease-out',
             leaving ? 'translate-y-2 opacity-0 saturate-0' : 'translate-y-0 opacity-100 saturate-100'
           )}
-          cursor
-          loop
-          prefix={4}
-          text={TEXT}
-        />
+        >
+          <BootSplash error={boot.error} message={boot.message} phase={boot.phase} progress={boot.progress} />
+        </div>
       )}
     </div>
   )
@@ -234,6 +234,6 @@ export function GatewayConnectingOverlay() {
   }
 
   return (
-    <ConnectingOverlayView decoding={phase === 'live' && (previewing || connecting)} onExit={onExit} phase={phase} />
+    <ConnectingOverlayView boot={boot} decoding={phase === 'live' && (previewing || connecting)} onExit={onExit} phase={phase} />
   )
 }

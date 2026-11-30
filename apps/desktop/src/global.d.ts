@@ -223,6 +223,17 @@ declare global {
         ) => () => void
       }
       getBootProgress: () => Promise<DesktopBootProgress>
+      // Config-repo snapshot/restore (settings → backup & migration).
+      // Main runs HERMES_HOME/scripts/config-repo.ps1; `lines` is its log tail.
+      configRepo?: {
+        run: (action: 'status' | 'snapshot' | 'restore') => Promise<{
+          ok: boolean
+          action: 'status' | 'snapshot' | 'restore'
+          lines: string[]
+          exitCode: number | null
+          error?: string
+        }>
+      }
       getConnectionConfig: (profile?: null | string) => Promise<DesktopConnectionConfig>
       saveConnectionConfig: (payload: DesktopConnectionConfigInput) => Promise<DesktopConnectionConfig>
       applyConnectionConfig: (payload: DesktopConnectionConfigInput) => Promise<DesktopConnectionConfig>

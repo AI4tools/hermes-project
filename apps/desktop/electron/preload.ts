@@ -50,6 +50,9 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
       return () => ipcRenderer.removeListener('hermes:ui-preferences:changed', listener)
     }
   },
+  // Config-repo snapshot/restore: the main process runs HERMES_HOME/scripts/
+  // config-repo.ps1 and returns its log lines. No secret crosses this bridge.
+  configRepo: { run: (action: 'status' | 'snapshot' | 'restore') => ipcRenderer.invoke('hermes:config-repo:run', action) },
   getConnection: (profile, opts) => ipcRenderer.invoke('hermes:connection', profile, opts),
   // Loopback origin that hosts YouTube's player for the file:// renderer.
   getEmbedHostOrigin: () => ipcRenderer.invoke('hermes:embed-host:origin'),
