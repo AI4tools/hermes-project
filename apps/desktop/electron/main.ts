@@ -1321,6 +1321,29 @@ const ACTIVE_HERMES_ROOT = path.join(HERMES_HOME, 'hermes-agent')
 // at module init; the script owns the "repo must be private" gate.
 registerConfigRepoIpc({ home: HERMES_HOME })
 
+// Automatic config sync (same script, two extra actions):
+//   autopull at start — restores only when the remote moved and this home has no
+//     local edits since the last sync (the script refuses otherwise, and backs
+//     the current config up first). A pull takes effect on the NEXT launch, so
+//     it never rewrites config under the booting backend.
+//   autopush at quit — snapshots and pushes if anything changed, else no-ops.
+// Both are detached: the quit path must never wait on a git push.
+function runConfigRepoSync(action: 'autopull' | 'autopush') {
+  try {
+    const child = spawn(
+      'powershell.exe',
+      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(HERMES_HOME, 'scripts', 'config-repo.ps1'), '-Action', action],
+      { detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, HERMES_HOME } }
+    )
+    child.unref()
+  } catch (error) {
+    rememberLog(`[config-repo] ${action} spawn failed: ${String(error)}`)
+  }
+}
+
+void app.whenReady().then(() => runConfigRepoSync('autopull'))
+app.on('will-quit', () => runConfigRepoSync('autopush'))
+
 // In-app update channel (GitHub Releases of AI4tools/hermes-project).
 // A staged delta is applied at QUIT, never while this process is running: the
 // archive is memory-mapped by the live renderer, so the swap belongs to the
