@@ -857,7 +857,7 @@ if (IS_WINDOWS) {
     argv: process.argv,
     marker: readGpuStackCookieMarker(windowsGpuUserData),
     env: process.env,
-    appVersion: app.getVersion()
+    appVersion: appVersionInfo(INSTALL_STAMP, '', app.getVersion()).appVersion
   })
 
   windowsGpuStackCookieFallbackActive = gpuStackCookieDecision.enable
@@ -941,8 +941,8 @@ const nvidiaEglRecovery = createNvidiaEglRecovery({
   driverMajor: NVIDIA_DRIVER_MAJOR,
   driverVersion: NVIDIA_DRIVER_VERSION,
   userData: app.getPath('userData'),
-  appVersion: app.getVersion(),
-  buildIdentity: launchBuildIdentity({ appVersion: app.getVersion(), installStamp: INSTALL_STAMP }),
+  appVersion: appVersionInfo(INSTALL_STAMP, '', app.getVersion()).appVersion,
+  buildIdentity: launchBuildIdentity({ appVersion: appVersionInfo(INSTALL_STAMP, '', app.getVersion()).appVersion, installStamp: INSTALL_STAMP }),
   env: process.env,
   platform: process.platform,
   isWsl: IS_WSL,
@@ -990,7 +990,7 @@ if (process.platform === 'linux') {
     argv: process.argv,
     env: process.env,
     marker: readLinuxGpuMarker(linuxGpuUserData),
-    appVersion: app.getVersion(),
+    appVersion: appVersionInfo(INSTALL_STAMP, '', app.getVersion()).appVersion,
     remoteDisplayReason: REMOTE_DISPLAY_REASON,
     nvidiaFallbackActive: NVIDIA_EGL_FALLBACK.enable
   })
@@ -1084,7 +1084,7 @@ if (IS_WINDOWS || process.platform === 'linux') {
     argv: process.argv,
     env: process.env,
     marker: priorMarker,
-    appVersion: app.getVersion()
+    appVersion: appVersionInfo(INSTALL_STAMP, '', app.getVersion()).appVersion
   })
 
   windowsSandboxFallbackActive = sandboxDecision.enable
@@ -3540,7 +3540,7 @@ function createNativePackagedStrategy(
       channel: resolveUpdaterChannelFromStamp(),
       light: isLightVariant(),
       feedBaseUrl: resolveDesktopFeedBaseUrl(),
-      appVersion: app.getVersion(),
+      appVersion: appVersionInfo(INSTALL_STAMP, '', app.getVersion()).appVersion,
       log: rememberLog,
       emitProgress: emitUpdateProgress,
       beforeInstall: teardownBundledBackend,
@@ -3603,7 +3603,7 @@ function createNativePackagedStrategy(
       pythonPath: payloadPythonPath(payload),
       env: process.env,
       windowHandle: () => (BrowserWindow.getFocusedWindow() ?? mainWindow)?.getNativeWindowHandle() ?? null,
-      appVersion: app.getVersion(),
+      appVersion: appVersionInfo(INSTALL_STAMP, '', app.getVersion()).appVersion,
       teardown: teardownBundledBackend,
       restore: restoreBundledBackend,
       emitProgress: emitUpdateProgress,
@@ -13235,7 +13235,7 @@ function createWindow() {
             markerAfterSuccessfulBoot({
               fallbackActive: windowsSandboxFallbackSticky,
               reason: windowsSandboxFallbackReason,
-              appVersion: app.getVersion()
+              appVersion: appVersionInfo(INSTALL_STAMP, '', app.getVersion()).appVersion
             })
           )
         } catch (error) {
@@ -13247,7 +13247,7 @@ function createWindow() {
             app.getPath('userData'),
             markerAfterSuccessfulGpuStackCookieBoot({
               fallbackActive: windowsGpuStackCookieFallbackSticky,
-              appVersion: app.getVersion()
+              appVersion: appVersionInfo(INSTALL_STAMP, '', app.getVersion()).appVersion
             })
           )
         } catch (error) {
@@ -13264,7 +13264,7 @@ function createWindow() {
             app.getPath('userData'),
             linuxGpuMarkerAfterSuccessfulBoot({
               fallbackActive: linuxGpuFallbackSticky,
-              appVersion: app.getVersion()
+              appVersion: appVersionInfo(INSTALL_STAMP, '', app.getVersion()).appVersion
             })
           )
         } catch (error) {
