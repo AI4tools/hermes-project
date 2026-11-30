@@ -938,6 +938,8 @@ export interface DesktopVersionInfo {
   backendVersion?: string
   /** This machine's install: the stamp for packages, `hermes --version` for source installs. */
   clientVersion?: string
+  /** Channel-build version from the install stamp (the fork's update card compares this). */
+  channelVersion?: null | string
   /** Fixed release identity. Commit builds have no update channel. */
   channel?: string | null
   electronVersion: string

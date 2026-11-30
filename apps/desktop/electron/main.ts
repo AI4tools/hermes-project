@@ -16791,6 +16791,11 @@ ipcMain.handle('hermes:version', async (_event, scope?: { connectionId?: string;
     // Both sides, labelled: the backend the active connection runs, and this machine's install.
     backendVersion: version,
     clientVersion,
+    // The CHANNEL build's own version (install-stamp displayVersion): the number
+    // the fork's update card compares against latest.json. clientVersion is the
+    // runtime's git-describe ("0.23.4+9.g…"), which is never comparable to a
+    // 1.x channel tag.
+    channelVersion: (INSTALL_STAMP && INSTALL_STAMP.displayVersion) || null,
     electronVersion: process.versions.electron,
     nodeVersion: process.versions.node,
     platform: process.platform,

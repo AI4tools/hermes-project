@@ -21,7 +21,9 @@ import { SettingsSection } from './primitives'
  */
 export function UpdateChannelCard() {
   const version = useStore($desktopVersion)
-  const current = version?.clientVersion || version?.appVersion || ''
+  // channelVersion is the stamp's own number (1.0.x). clientVersion is the
+  // runtime's git-describe and would make every 1.x release look "older".
+  const current = version?.channelVersion || version?.clientVersion || version?.appVersion || ''
 
   const [busy, setBusy] = useState<'check' | 'stage' | null>(null)
   const [status, setStatus] = useState<string>('')
