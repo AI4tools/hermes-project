@@ -55,6 +55,7 @@ import {
   type UpdateApplyState
 } from '@/store/updates'
 
+import { UpdateChannelCard } from './settings/update-channel-card'
 import { DiscontinuedNotice } from './retirement-view'
 import { UpdateErrorReport } from './update-error-report'
 
@@ -181,6 +182,30 @@ function overlayPhase(apply: UpdateApplyState): 'idle' | 'applying' | 'manual' |
 }
 
 export function UpdatesOverlay() {
+  const open = useStore($updateOverlayOpen)
+
+  // This fork has no upstream channel: the overlay used to be the official
+  // "有可用更新 / v0.23.5 已可安装 / 立即更新" dialog, backed by the anonymous
+  // GitHub release API. Everything below this early return is that dialog's
+  // machinery, kept only so the file compiles unchanged; it is never rendered.
+  return (
+    <Dialog onOpenChange={isOpen => !isOpen && setUpdateOverlayOpen(false)} open={open}>
+      <DialogContent
+        className="max-w-sm"
+        onOpenAutoFocus={preventCloseButtonAutoFocus}
+        showCloseButton
+      >
+        <DialogTitle>更新通道（AI4tools 构建版）</DialogTitle>
+        <DialogDescription>
+          本机构建来自 AI4tools/hermes-project，不再查询官方更新通道。换包在退出时完成。
+        </DialogDescription>
+        <UpdateChannelCard />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function LegacyUpstreamOverlay() {
   const open = useStore($updateOverlayOpen)
   const target = useStore($updateOverlayTarget)
 

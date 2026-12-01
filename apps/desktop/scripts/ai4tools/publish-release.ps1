@@ -48,16 +48,26 @@ public class CredRel {
 Add-Type -TypeDefinition $code
 $pair = [CredRel]::Pair('git:https://github.com')
 if (-not $pair) { throw 'no github credential in Windows Credential Manager' }
-$hdr = @{ Authorization = 'Basic ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($pair[0] + ':' + $pair[1])) }
+$authHeader = 'Basic ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($pair[0] + ':' + $pair[1]))
 
-function Api([string]$method, [string]$url, [string]$body, [hashtable]$extra) {
-  $args = @('-s','-S','-m','120','-x',$proxy,'-X',$method,'-H',"Authorization: $($hdr.Authorization)",'-H','Accept: application/vnd.github+json')
-  if ($extra) { foreach ($k in $extra.Keys) { $args += @('-H', ("{0}: {1}" -f $k, $extra[$k])) } }
-  $tmp = Join-Path $env:TEMP ('rel-' + [guid]::NewGuid().ToString('n') + '.json')
-  if ($body) { $args += @('--data-binary',$body) ; $args += @('-H','Content-Type: application/json') }
-  $args += @($url,'-o',$tmp)
-  & curl.exe @args | Out-Null
-  $raw = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($tmp)); Remove-Item -LiteralPath $tmp -Force
+function GhCurl([string]$method, [string]$url, [string]$bodyPath, [string]$contentType, [string]$outPath) {
+  $argv = @('-s','-S','-m','1800','-x',$proxy,'-X',$method,
+            '-H',("Authorization: " + $authHeader),
+            '-H','Accept: application/vnd.github+json')
+  if ($contentType) { $argv += @('-H', ("Content-Type: " + $contentType)) }
+  if ($bodyPath)    { $argv += @('--data-binary', ("@" + $bodyPath)) }
+  if ($outPath)     { $argv += @('-o', $outPath) }
+  $argv += @($url)
+  & curl.exe @argv | Out-Null
+}
+
+function Api([string]$method, [string]$url, [string]$jsonBody, [hashtable]$extra) {
+  $tmp = Join-Path $env:TEMP ('rel-' + [guid]::NewGuid().ToString('n'))
+  if ($jsonBody) { $tmpIn = $tmp + '.in'; [IO.File]::WriteAllText($tmpIn, $jsonBody, (New-Object Text.UTF8Encoding $false)) }
+  GhCurl $method $url ($(if ($jsonBody) { $tmpIn } else { $null })) ($(if ($jsonBody) { 'application/json' } else { $null })) $tmp
+  if ($jsonBody -and (Test-Path $tmpIn)) { Remove-Item -LiteralPath $tmpIn -Force }
+  $raw = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($tmp))
+  Remove-Item -LiteralPath $tmp -Force
   return ($raw | ConvertFrom-Json)
 }
 
@@ -87,21 +97,17 @@ function Upload([string]$path, [string]$name) {
   foreach ($asset in @($rel.assets)) {
     if ($asset.name -eq $name) {
       Write-Host "[publish] removing stale asset $name ($($asset.id))"
-      & curl.exe -s -S -m 120 -x $proxy -X DELETE -H "Authorization: $($hdr.Authorization)" "$repoApi/releases/assets/$($asset.id)" | Out-Null
+      GhCurl 'DELETE' "$repoApi/releases/assets/$($asset.id)" $null $null $null
     }
   }
   $size = (Get-Item $path).Length
-  Write-Host ("[publish] uploading {0} ({1:N1} MB)…" -f $name, ($size / 1MB))
-  & curl.exe -s -S -m 1800 -x $proxy -X POST `
-    -H "Authorization: $($hdr.Authorization)" `
-    -H 'Content-Type: application/octet-stream' `
-    -H 'Accept: application/vnd.github+json' `
-    --data-binary "@$path" `
-    "https://uploads.github.com/repos/$Owner/$RepoName/releases/$($rel.id)/assets?name=$name" `
-    -o (Join-Path $env:TEMP 'upload-result.json')
-  $res = Get-Content (Join-Path $env:TEMP 'upload-result.json') -Raw | ConvertFrom-Json
-  if (-not $res.id) { throw "upload failed for $name : $($res | ConvertTo-Json -Compress)" }
-  Write-Host ("[publish]   -> {0} bytes  url={1}" -f $res.size, $res.browser_download_url)
+  Write-Host ("[publish] uploading {0} ({1:N1} MB)" -f $name, ($size / 1MB))
+  $out = Join-Path $env:TEMP ('upload-' + [guid]::NewGuid().ToString('n') + '.json')
+  GhCurl 'POST' "https://uploads.github.com/repos/$Owner/$RepoName/releases/$($rel.id)/assets?name=$name" $path 'application/octet-stream' $out
+  $res = Get-Content -LiteralPath $out -Raw | ConvertFrom-Json
+  Remove-Item -LiteralPath $out -Force
+  if (-not $res.id) { throw "upload failed for $name" }
+  Write-Host ("[publish]   -> {0} bytes  {1}" -f $res.size, $res.browser_download_url)
 }
 
 Upload $asar 'app.asar'

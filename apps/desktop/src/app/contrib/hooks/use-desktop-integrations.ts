@@ -42,7 +42,7 @@ import {
 import { $botChatScopes, $sessionTiles, storedSessionIdForRuntimeId } from '@/store/session-states'
 import { onSessionsChanged } from '@/store/session-sync'
 import { requestSkillInstallFromDeepLink } from '@/store/skill-deeplink-install'
-import { openUpdatesWindow, startUpdatePoller, stopUpdatePoller } from '@/store/updates'
+import { openUpdatesWindow } from '@/store/updates'
 import { isBrowserWindow, isHudWindow, isPeerInstanceWindow, isSecondaryWindow } from '@/store/windows'
 import type { SessionInfo } from '@/types/hermes'
 
@@ -95,7 +95,8 @@ export function useDesktopIntegrations({
   // statusbar version pill and the update toasts. Also honors the main
   // process's "open updates" menu request.
   useEffect(() => {
-    startUpdatePoller()
+    // Fork channel: no background upstream poll - it is what auto-opened the
+    // official "v0.23.5 已可安装" dialog through the anonymous GitHub API.
     // Background MCP health: HTTP/SSE servers only (never spawns stdio),
     // notifies on transitions into needs-auth/error with a Sign in action.
     startMcpHealthChecker()
@@ -108,7 +109,7 @@ export function useDesktopIntegrations({
 
     return () => {
       unsubscribe?.()
-      stopUpdatePoller()
+      // no poller to stop (see above)
       stopMcpHealthChecker()
     }
   }, [])
