@@ -58,7 +58,8 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
     manifest: () => ipcRenderer.invoke('hermes:app-update:manifest'),
     stage: (request: { url: string; sha256: string; size: number; version: string }) => ipcRenderer.invoke('hermes:app-update:stage', request),
     pending: () => ipcRenderer.invoke('hermes:app-update:pending'),
-    applyNow: () => ipcRenderer.invoke('hermes:app-update:apply-now')
+    applyNow: () => ipcRenderer.invoke('hermes:app-update:apply-now'),
+    applyRestart: (version: string) => ipcRenderer.invoke('hermes:app-update:apply-restart', version)
   },
   getConnection: (profile, opts) => ipcRenderer.invoke('hermes:connection', profile, opts),
   // Loopback origin that hosts YouTube's player for the file:// renderer.

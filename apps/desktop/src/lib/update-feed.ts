@@ -41,6 +41,8 @@ export interface ReleaseManifest {
   builtAt?: string
   commit?: string
   asar: ReleaseAsset
+  /** 整包：resources/ 的 zip（asar + app.asar.unpacked + stamp）。有它就走它。 */
+  resources?: ReleaseAsset
   full?: ReleaseAsset
   needsFull: boolean
   notes?: string

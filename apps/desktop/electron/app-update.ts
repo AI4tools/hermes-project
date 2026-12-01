@@ -15,7 +15,7 @@
  * read-only install directory must leave the current build running untouched.
  */
 import { app, ipcMain } from 'electron'
-import { execFile } from 'node:child_process'
+import { execFileSync, spawn, execFile } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -33,6 +33,7 @@ export interface PendingUpdate {
 }
 
 export interface StageRequest {
+  mode?: 'asar' | 'resources'
   url: string
   sha256: string
   size: number
@@ -264,10 +265,134 @@ export function registerAppUpdateIpc(resourcesDir: string): void {
       return { ok: false, error: 'invalid request' }
     }
 
-    return stageUpdate(request)
+    // mode='resources' → 整包 resources.zip（asar + unpacked 树 + stamp）；
+    // 默认 → 只换 asar（渲染层）。
+    return request.mode === 'resources' ? stageResources(request) : stageUpdate(request)
   })
 
   ipcMain.handle('hermes:app-update:pending', () => readPending())
 
   ipcMain.handle('hermes:app-update:apply-now', () => applyPendingUpdate(resourcesDir))
+
+  // 整包更新：写入助手脚本 → 拉起独立 PowerShell（等本进程退出后替换 resources）
+  // → 调用方随即 app.quit()；助手完成替换后自动重启 Hermes。
+  ipcMain.handle('hermes:app-update:apply-restart', (_event, version: string) => {
+    const result = applyAndRestart(resourcesDir, String(version || ''))
+
+    if (result.ok) {
+      setTimeout(() => app.quit(), 400)
+    }
+
+    return result
+  })
+}
+
+
+// ── 整包更新（resources.zip → 解包 → 退出时由助手进程替换 → 自动重启）──────────
+// asar 只覆盖渲染层，主进程在 app.asar.unpacked 里，所以真正的更新必须换整棵
+// resources。构建时把 resources/ 打成 resources.zip 随 release 发布，
+// 这里解包到 pending-update/pkg，退出后由一个独立 PowerShell 助手完成替换并重启。
+
+export function pendingPkgDir(dir = pendingDir()): string {
+  return path.join(dir, 'pkg')
+}
+
+export function stageResources(
+  request: { url: string; sha256: string; size: number; version: string },
+  dir = pendingDir(),
+  runner: typeof execFile = execFile
+): Promise<StageResult> {
+  const zipPath = path.join(dir, 'resources.zip')
+  const routes: Array<string[]> = [[], ['-x', 'http://127.0.0.1:7897']]
+
+  return new Promise<StageResult>(resolve => {
+    const attempt = (routeIndex: number) => {
+      try {
+        fs.mkdirSync(dir, { recursive: true })
+        if (fs.existsSync(zipPath)) fs.rmSync(zipPath, { force: true })
+      } catch (error) {
+        resolve({ ok: false, error: String(error) })
+        return
+      }
+
+      const route = routes[routeIndex] ?? []
+      runner('curl.exe',
+        ['-sS', '-L', '--retry', '4', '--retry-all-errors', '--retry-delay', '2', '--connect-timeout', '20',
+         '-m', String(DOWNLOAD_TIMEOUT_MS / 1000), ...route, '-o', zipPath, request.url],
+        { timeout: DOWNLOAD_TIMEOUT_MS, windowsHide: true },
+        (error, _stdout, stderr) => {
+          if (error) {
+            if (routeIndex + 1 < routes.length) { attempt(routeIndex + 1); return }
+            resolve({ ok: false, error: `download failed: ${error.message} ${String(stderr ?? '').slice(-120)}` })
+            return
+          }
+          try {
+            const actual = fileSha256(zipPath)
+            if (actual !== request.sha256.toLowerCase()) {
+              fs.rmSync(zipPath, { force: true })
+              resolve({ ok: false, error: `sha256 mismatch (got ${actual.slice(0, 12)}…)` })
+              return
+            }
+            const pkg = pendingPkgDir(dir)
+            fs.rmSync(pkg, { recursive: true, force: true })
+            fs.mkdirSync(pkg, { recursive: true })
+            // Windows 自带 bsdtar 支持 zip：tar -xf x.zip -C dir
+            execFileSync('tar.exe', ['-xf', zipPath, '-C', pkg], { windowsHide: true, stdio: 'ignore' })
+            const pending: PendingUpdate = {
+              version: request.version,
+              sha256: actual,
+              size: fs.statSync(zipPath).size,
+              stagedAt: new Date().toISOString(),
+              asarPath: pkg
+            }
+            fs.writeFileSync(pendingJsonPath(dir), JSON.stringify(pending, null, 2))
+            resolve({ ok: true, pending })
+          } catch (inner) {
+            resolve({ ok: false, error: String(inner) })
+          }
+        })
+    }
+    attempt(0)
+  })
+}
+
+const APPLY_SCRIPT = String.raw`
+param([int]$ParentPid,[string]$Staged,[string]$Live,[string]$ExePath,[string]$LogPath,[string]$Stamp)
+function L($m){ "[{0}] {1}" -f (Get-Date -Format 'HH:mm:ss'), $m | Out-File -FilePath $LogPath -Append -Encoding utf8 }
+L "apply start parent=$ParentPid staged=$Staged live=$Live"
+while (Get-Process -Id $ParentPid -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 400 }
+L "parent exited; waiting for handle release"
+Start-Sleep -Seconds 3
+$rc = 0
+& robocopy $Staged $Live /MIR /NFL /NDL /NJH /NJS /NP /R:20 /W:2 | Out-Null
+$rc = $LASTEXITCODE
+L "robocopy exit=$rc"
+if (Test-Path $Stamp) { Copy-Item -Force $Stamp (Join-Path $Live 'install-stamp.json') }
+L "relaunch $ExePath"
+Start-Process -FilePath $ExePath
+L "done"
+`
+
+export function applyAndRestart(
+  resourcesDir: string,
+  version: string,
+  dir = pendingDir()
+): { ok: boolean; error?: string } {
+  try {
+    const pkg = pendingPkgDir(dir)
+    if (!fs.existsSync(pkg)) return { ok: false, error: 'no staged package' }
+    const script = path.join(dir, 'apply-update.ps1')
+    fs.writeFileSync(script, APPLY_SCRIPT, 'utf8')
+    const exe = process.execPath
+    const stamp = path.join(resourcesDir, 'install-stamp.json')
+    const child = spawn('powershell.exe',
+      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script,
+       '-ParentPid', String(process.pid), '-Staged', pkg, '-Live', resourcesDir,
+       '-ExePath', exe, '-LogPath', path.join(dir, 'apply.log'), '-Stamp', stamp],
+      { detached: true, stdio: 'ignore', windowsHide: true })
+    child.unref()
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, error: String(error) }
+  }
 }

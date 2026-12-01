@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { formatBytes, parseReleaseManifest, updateVerdict } from '@/lib/update-feed'
@@ -25,9 +25,11 @@ export function UpdateChannelCard() {
   // runtime's git-describe and would make every 1.x release look "older".
   const current = version?.channelVersion || version?.clientVersion || version?.appVersion || ''
 
-  const [busy, setBusy] = useState<'check' | 'stage' | null>(null)
+  const [busy, setBusy] = useState<'check' | 'stage' | 'apply' | null>(null)
   const [status, setStatus] = useState<string>('')
   const [offer, setOffer] = useState<{ version: string; url: string; sha256: string; size: number; delta: boolean } | null>(null)
+  // 保留整份清单：整包更新需要 resources 条目（asar 不够，主进程在 unpacked 里）
+  const manifestRef = useRef<{ resources?: { url: string; sha256: string; size: number } } | null>(null)
 
   const available = Boolean(window.hermesDesktop?.appUpdate)
 
@@ -74,6 +76,7 @@ export function UpdateChannelCard() {
         return
       }
 
+      manifestRef.current = { resources: parsed.manifest.resources }
       setOffer({
         version: parsed.manifest.version,
         url: parsed.manifest.asar.url,
@@ -119,6 +122,30 @@ export function UpdateChannelCard() {
     }
   }, [offer])
 
+
+  // 一步到底：暂存整包 → 拉起助手 → 本进程退出 → 助手替换 resources → 自动重启。
+  const applyNow = useCallback(async () => {
+    if (!offer) return
+    setBusy('apply')
+    try {
+      const api = window.hermesDesktop!.appUpdate!
+      const res = manifestRef.current?.resources
+      if (res) {
+        setStatus(`正在下载整包 ${offer.version}（${formatBytes(res.size)}）…`)
+        const staged = await api.stage({
+          url: res.url, sha256: res.sha256, size: res.size, version: offer.version, mode: 'resources'
+        } as never)
+        if (!staged?.ok) throw new Error(staged?.error ?? 'stage failed')
+      }
+      setStatus('正在更新：Hermes 即将关闭，替换完成后自动重启…')
+      const r = await api.applyRestart(offer.version)
+      if (!r?.ok) throw new Error(r?.error ?? 'apply failed')
+    } catch (error) {
+      notifyError(error, '更新失败')
+      setBusy(null)
+    }
+  }, [offer])
+
   if (!available) {
     return null
   }
@@ -140,6 +167,11 @@ export function UpdateChannelCard() {
         {offer ? (
           <Button disabled={busy !== null} onClick={() => void stage()} size="sm">
             {busy === 'stage' ? '下载中…' : `下载 ${offer.version}`}
+          </Button>
+        ) : null}
+        {offer ? (
+          <Button disabled={busy !== null} onClick={() => void applyNow()} size="sm" variant="secondary">
+            {busy === 'apply' ? '更新中…' : '立即更新并重启'}
           </Button>
         ) : null}
         {status ? <span className="text-xs text-muted-foreground">{status}</span> : null}

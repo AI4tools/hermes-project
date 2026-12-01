@@ -53,6 +53,13 @@ Write-Host "[ai4tools] zip: $([math]::Round((Get-Item $zip).Length/1MB,1)) MB"
 
 function Sha256([string]$p) { (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() }
 
+# 整包：resources/（asar + app.asar.unpacked + stamp）打成 zip。
+# 主进程 bundle 在 unpacked 里，只换 asar 更新不到它，所以应用内更新走这个包。
+$resZip = Join-Path $App "$Outesources-$Version.zip"
+if (Test-Path $resZip) { Remove-Item -LiteralPath $resZip -Force }
+& tar.exe -a -c -f $resZip -C (Join-Path $unpacked 'resources') .
+Write-Host "[ai4tools] resources.zip: $([math]::Round((Get-Item $resZip).Length/1MB,1)) MB"
+
 $tag = "v$Version"
 $manifest = [ordered]@{
   schema     = 1
@@ -66,6 +73,11 @@ $manifest = [ordered]@{
     url    = "$BaseUrl/$tag/app.asar"
     sha256 = (Sha256 $asar)
     size   = (Get-Item $asar).Length
+  }
+  resources  = [ordered]@{
+    url    = "$BaseUrl/$tag/$(Split-Path $resZip -Leaf)"
+    sha256 = (Sha256 $resZip)
+    size   = (Get-Item $resZip).Length
   }
   full       = [ordered]@{
     url    = "$BaseUrl/$tag/$(Split-Path $zip -Leaf)"

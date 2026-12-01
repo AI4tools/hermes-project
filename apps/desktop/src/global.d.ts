@@ -235,6 +235,7 @@ declare global {
         }>
         pending: () => Promise<{ version: string; sha256: string; size: number; stagedAt: string; asarPath: string } | null>
         applyNow: () => Promise<{ status: 'none' | 'applied' | 'error'; reason?: string; version?: string }>
+        applyRestart: (version: string) => Promise<{ ok: boolean; error?: string }>
       }
       configRepo?: {
         run: (action: 'status' | 'snapshot' | 'restore') => Promise<{

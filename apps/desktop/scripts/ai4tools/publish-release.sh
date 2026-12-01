@@ -97,6 +97,8 @@ print(d.get('size',''), d.get('browser_download_url',''))
 
 upload "$SRC/win-unpacked/resources/app.asar" app.asar
 upload "$SRC/latest.json" latest.json
+RES=$(ls "$SRC"/resources-*.zip 2>/dev/null | head -1)
+[ -n "$RES" ] && upload "$RES" "$(basename "$RES")"
 if [ -z "$NO_ZIP" ]; then
   upload "$SRC/hermes-desktop-$VER-win-x64.zip" "hermes-desktop-$VER-win-x64.zip"
 else
