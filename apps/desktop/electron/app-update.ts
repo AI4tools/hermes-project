@@ -156,47 +156,78 @@ function fetchManifestText(run: typeof execFile = execFile): Promise<string> {
 export function stageUpdate(
   request: StageRequest,
   dir = pendingDir(),
-  run: typeof execFile = execFile
+  runner: typeof execFile = execFile
 ): Promise<StageResult> {
-  return new Promise(resolve => {
-    try {
-      fs.mkdirSync(dir, { recursive: true })
-    } catch (error) {
-      resolve({ ok: false, error: String(error) })
+  // Two routes: direct, then the local Clash listener. github.com answers direct
+  // on this host but resets often enough that one curl call is a coin flip.
+  const routes: Array<string[]> = [[], ['-x', 'http://127.0.0.1:7897']]
 
-      return
-    }
+  const staged = path.join(dir, 'app.asar')
+  // Download into a side file and rename only after the hash checks out: writing
+  // straight to app.asar is what made the first real run fail with a bare
+  // "ENOENT … pending-updatepp.asar".
+  const partial = path.join(dir, 'app.asar.part')
 
-    const staged = path.join(dir, 'app.asar')
+  return new Promise<StageResult>(resolve => {
+    const attempt = (routeIndex: number) => {
+      try {
+        fs.mkdirSync(dir, { recursive: true })
+        for (const stale of [staged, partial]) {
+          if (fs.existsSync(stale)) {
+            fs.rmSync(stale, { force: true })
+          }
+        }
+      } catch (error) {
+        resolve({ ok: false, error: String(error) })
 
-    try {
-      if (fs.existsSync(staged)) {
-        fs.rmSync(staged, { force: true })
+        return
       }
-    } catch {
-      // fall through to the download attempt
-    }
 
-    run(
-      'curl.exe',
-      ['-sS', '-L', '--retry', '3', '--retry-connrefused', '-m', String(DOWNLOAD_TIMEOUT_MS / 1000), '-o', staged, request.url],
-      { timeout: DOWNLOAD_TIMEOUT_MS, windowsHide: true },
-      error => {
+      const route = routes[routeIndex] ?? []
+      const argv = [
+        '-sS', '-L', '--retry', '4', '--retry-all-errors', '--retry-delay', '2',
+        '--connect-timeout', '20', '-m', String(DOWNLOAD_TIMEOUT_MS / 1000),
+        ...route, '-o', partial, request.url
+      ]
+
+      runner('curl.exe', argv, { timeout: DOWNLOAD_TIMEOUT_MS, windowsHide: true }, (error, _stdout, stderr) => {
+        const detail = stderr ? String(stderr).trim().slice(-160) : ''
+
         if (error) {
-          resolve({ ok: false, error: `download failed: ${error.message}` })
+          if (routeIndex + 1 < routes.length) {
+            attempt(routeIndex + 1)
+
+            return
+          }
+
+          resolve({ ok: false, error: `download failed on every route: ${error.message}${detail ? ` - ${detail}` : ''}` })
+
+          return
+        }
+
+        if (!fs.existsSync(partial)) {
+          if (routeIndex + 1 < routes.length) {
+            attempt(routeIndex + 1)
+
+            return
+          }
+
+          resolve({ ok: false, error: `download produced no file (${request.url})` })
 
           return
         }
 
         try {
-          const actual = fileSha256(staged)
+          const actual = fileSha256(partial)
 
           if (actual !== request.sha256.toLowerCase()) {
-            fs.rmSync(staged, { force: true })
-            resolve({ ok: false, error: 'sha256 mismatch — the download was rejected' })
+            fs.rmSync(partial, { force: true })
+            resolve({ ok: false, error: `sha256 mismatch - download rejected (got ${actual.slice(0, 12)}...)` })
 
             return
           }
+
+          fs.renameSync(partial, staged)
 
           const pending: PendingUpdate = {
             version: request.version,
@@ -212,8 +243,10 @@ export function stageUpdate(
         } catch (inner) {
           resolve({ ok: false, error: String(inner) })
         }
-      }
-    )
+      })
+    }
+
+    attempt(0)
   })
 }
 

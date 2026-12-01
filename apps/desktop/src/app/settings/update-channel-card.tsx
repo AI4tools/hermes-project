@@ -63,6 +63,17 @@ export function UpdateChannelCard() {
         return
       }
 
+      // Already staged by an earlier click? Say so instead of offering the same
+      // download again — the stage is idempotent and the swap happens at quit.
+      const staged = await window.hermesDesktop!.appUpdate!.pending()
+
+      if (staged && staged.version === parsed.manifest.version) {
+        setOffer(null)
+        setStatus(`已下载 ${parsed.manifest.version} 并校验通过，退出 Hermes 后自动换包。`)
+
+        return
+      }
+
       setOffer({
         version: parsed.manifest.version,
         url: parsed.manifest.asar.url,
