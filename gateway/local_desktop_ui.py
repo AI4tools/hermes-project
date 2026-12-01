@@ -102,7 +102,9 @@ def _install_emitter() -> None:
 
 def _publish_process(session, event_type, payload) -> None:
     """Publish a process event on the stream of the session that owns the process."""
-    key = str(getattr(session, "session_key", "") or "") if session is not None else ""
+    from gateway.session_key import route_key
+
+    key = route_key(getattr(session, "session_key", "") or "") if session is not None else ""
     with _lock:
         route = _process_routes.get(key) if key else None
     if route is None:
@@ -138,8 +140,10 @@ def _install_connection_hook() -> None:
 
     def on_change(operation, change, snapshot):
         from hermes_constants import hermes_home_key
+        from gateway.session_key import route_key
+
         with _lock:
-            route = _process_routes.get(operation.session_key)
+            route = _process_routes.get(route_key(operation.session_key))
         live = route[0].sessions.get(route[1]) if route is not None else None
         if live is None or hermes_home_key(route[0].profile_id) != operation.profile_key:
             if previous is not None:
@@ -262,7 +266,9 @@ def wire(turn, agent):
         logger.warning("Desktop UI sink install failed", exc_info=True)
     key = str(getattr(turn._ctx, "session_id", "") or owner[1])
     publish = turn._publish_execution
-    process_key = str(getattr(turn._ctx, "session_key", "") or "")
+    from gateway.session_key import route_key
+
+    process_key = route_key(getattr(turn._ctx, "session_key", "") or "")
     with _lock:
         _turns[key] = publish
         if process_key:
