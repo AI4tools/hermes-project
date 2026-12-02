@@ -14,6 +14,7 @@ soul-mode scope quietly regains EXECUTE.
 from __future__ import annotations
 
 import contextvars
+import logging
 from contextlib import contextmanager
 from typing import FrozenSet, Iterable
 
@@ -123,3 +124,49 @@ def denied_result(name: str, required: str) -> dict:
         "granted": sorted(current_caps()),
         "hint": "This context is read-and-propose only. Produce a proposal instead of executing.",
     }
+
+
+class RegistryFrozenError(RuntimeError):
+    """Raised when a registry/config mutation is attempted without EXECUTE.
+
+    Loud on purpose: a silent no-op leaves the caller believing the MCP server,
+    plugin or skill it just "added" is attached.
+    """
+
+
+#: Mutations that must never run in a frozen (SOUL) context. Named so the audit
+#: line and the refusal can say *what* was refused, not just "denied".
+FROZEN_ACTIONS = (
+    "mcp_add",
+    "mcp_reload",
+    "plugin_enable",
+    "plugin_install",
+    "skill_install",
+    "skill_write",
+    "tool_whitelist_write",
+    "tool_register",
+    "toolset_alias",
+)
+
+
+def assert_not_frozen(action: str, *, detail: str = "") -> None:
+    """One gate for every registry/config mutation (S2).
+
+    Raises :class:`RegistryFrozenError` when the current context lacks EXECUTE.
+    Auditing happens here rather than at each call site, so a new mutation entry
+    point cannot forget it.
+    """
+    if EXECUTE in current_caps():
+        return
+
+    logging.getLogger(__name__).warning(
+        "[audit] action=%s outcome=registry_frozen caps=%s%s",
+        action,
+        sorted(current_caps()),
+        (" detail=" + detail) if detail else "",
+    )
+    raise RegistryFrozenError(
+        f"registry is frozen in this context: refusing {action} "
+        f"(capabilities: {sorted(current_caps())})"
+        + (f" [{detail}]" if detail else "")
+    )

@@ -795,6 +795,17 @@ def skill_manage(
     session_id: str | None = None, operations=None) -> str:
     """Dispatch to the action handler -> JSON string. ``operations`` (atomic batch shape,
     see _skill_manage_batch) overrides the flat fields."""
+    # S2: a frozen (SOUL) context may read skills but never install or rewrite one.
+    from tools.capability_map import RegistryFrozenError, assert_not_frozen
+
+    mutating = {"create", "delete", "edit", "patch", "write_file", "remove_file"}
+
+    if operations is not None or action in mutating:
+        try:
+            assert_not_frozen("skill_write", detail=f"{action or 'batch'}:{name or '-'}")
+        except RegistryFrozenError as exc:
+            return json.dumps({"error": "registry_frozen", "action": action, "detail": str(exc)},
+                              ensure_ascii=False)
     if operations is not None:
         return _skill_manage_batch(
             operations, default_name=name or None, task_id=task_id, session_id=session_id)

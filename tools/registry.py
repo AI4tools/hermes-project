@@ -696,11 +696,7 @@ class ToolRegistry:
 
     def register_toolset_alias(self, alias: str, toolset: str) -> None:
         """Register an explicit alias for a canonical toolset name."""
-        from tools.capability_map import registry_frozen
-        if registry_frozen():
-            _audit_tool_call(f"toolset_alias:{alias}", "EXECUTE", {}, "registry_frozen")
-            raise RegistryFrozenError(
-                f"Registry is frozen in this context: refusing alias {alias!r} -> {toolset!r}")
+        assert_not_frozen("toolset_alias", detail=f"{alias} -> {toolset}")
         with self._lock:
             existing = self._toolset_aliases.get(alias)
             if existing and existing != toolset:
@@ -725,12 +721,7 @@ class ToolRegistry:
     ) -> _PluginOverridePolicy:
         """Bind a plugin module namespace to its current operator opt-in. The identity-bearing
         result lets unload/reload revoke a stale authorization without losing attribution."""
-        from tools.capability_map import registry_frozen
-
-        if registry_frozen():
-            _audit_tool_call("plugin_override_policy", "EXECUTE", {}, "registry_frozen")
-            raise RegistryFrozenError(
-                "Registry is frozen in this context: refusing a plugin override policy")
+        assert_not_frozen("plugin_enable", detail=module_namespace)
         scope = normalize_scope(scope)
         with self._lock:
             policy = _PluginOverridePolicy(allowed)
@@ -868,14 +859,8 @@ class ToolRegistry:
         if not isinstance(schema, dict):
             raise ValueError(
                 f"Tool {name!r}: schema must be a dict, got {type(schema).__name__}")
-        # S2: registry freeze — a scope without EXECUTE cannot attach tools.
-        from tools.capability_map import current_caps, registry_frozen
-
-        if registry_frozen():
-            _audit_tool_call(name, "EXECUTE", {}, "registry_frozen", toolset=toolset)
-            raise RegistryFrozenError(
-                f"Registry is frozen in this context: refusing to register tool {name!r} "
-                f"(toolset={toolset}). Capabilities: {sorted(current_caps())}")
+        # S2: one gate for every mutation entry point.
+        assert_not_frozen("tool_register", detail=f"{name} @ {toolset}")
         params = schema.get("parameters")
         if params is not None and not isinstance(params, dict):
             raise ValueError(
@@ -1271,12 +1256,7 @@ registry = ToolRegistry()
 # ``json.dumps({"error": msg}, ensure_ascii=False)`` boilerplate.
 
 
-class RegistryFrozenError(RuntimeError):
-    """S2: raised when a registry mutation is attempted without EXECUTE.
-
-    Loud on purpose — a silent no-op would leave the caller believing its tool
-    (or MCP server) is attached.
-    """
+from tools.capability_map import RegistryFrozenError, assert_not_frozen  # noqa: E402
 
 
 def _args_digest(args) -> str:
