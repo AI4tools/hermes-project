@@ -140,6 +140,40 @@ jobs:
           "tag=$tag" >> $env:GITHUB_OUTPUT
           Write-Host "package: $($msix.Name) -> release $tag"
 
+      # GitHub Releases cap a single asset at 2 GiB. The bundled payload is
+      # larger than that, so the package is split into <1.9 GB parts next to a
+      # JOIN.ps1 and SHA256SUMS when needed.
+      - name: Stage release assets
+        shell: bash
+        env:
+          MSIX: ${{ steps.meta.outputs.msix }}
+        run: |
+          set -euo pipefail
+          mkdir -p assets
+          name="$(basename "$MSIX")"
+          size=$(stat -c%s "$MSIX")
+          limit=$((1900 * 1024 * 1024))
+          if [ "$size" -le "$limit" ]; then
+            cp "$MSIX" "assets/$name"
+          else
+            split -b 1900M -d -a 3 --additional-suffix=.part "$MSIX" "assets/$name."
+            cat > assets/JOIN.ps1 <<'EOF'
+          $ErrorActionPreference = 'Stop'
+          $parts = Get-ChildItem -Path $PSScriptRoot -Filter '*.part' | Sort-Object Name
+          if (-not $parts) { throw 'no .part files next to this script' }
+          $target = Join-Path $PSScriptRoot ($parts[0].Name -replace '\.\d{3}\.part$', '')
+          $out = [IO.File]::Create($target)
+          try {
+            foreach ($part in $parts) {
+              $in = [IO.File]::OpenRead($part.FullName)
+              try { $in.CopyTo($out) } finally { $in.Dispose() }
+            }
+          } finally { $out.Dispose() }
+          Write-Host "joined -> $target"
+          EOF
+          fi
+          ( cd assets && sha256sum -- $(ls -1 | grep -v '^SHA256SUMS$') > SHA256SUMS )
+
       - name: Create or update the release
         shell: pwsh
         env:
@@ -157,7 +191,8 @@ jobs:
           Add-AppxPackage -Path .\*.msix -AllowUnsigned
           ```
 
-          Or import a trusted certificate and sign the package before installing.
+          If the package arrived as `*.part` files, run `JOIN.ps1` in that folder
+          first; it writes the single `.msix` back. Verify with `SHA256SUMS`.
           '@
 
           gh release view $env:TAG 2>$null | Out-Null
@@ -168,8 +203,9 @@ jobs:
             Write-Host "release $($env:TAG) exists; uploading the package into it"
           }
 
-          gh release upload $env:TAG $env:MSIX --clobber
-          if ($LASTEXITCODE -ne 0) { throw "could not upload $env:MSIX to $($env:TAG)" }
+          $files = Get-ChildItem assets -File | ForEach-Object { $_.FullName }
+          gh release upload $env:TAG $files --clobber
+          if ($LASTEXITCODE -ne 0) { throw "could not upload the assets to $($env:TAG)" }
 
       - name: Summary
         shell: pwsh
