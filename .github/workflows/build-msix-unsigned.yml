@@ -1,0 +1,68 @@
+name: build-msix-unsigned
+
+# Builds the bundled Windows sideload MSIX on GitHub-hosted runners.
+#
+# Dispatch-only: it costs ~30-60 minutes per run, so it never starts on push.
+# The packages are unsigned (scripts/build-bundle.ps1 strips AZURE_SIGN_* on
+# purpose); installing them needs Developer Mode plus
+#   Add-AppxPackage -Path .\Hermes-*.msix -AllowUnsigned
+# or a self-signed certificate trusted on the target machine.
+#
+# Download: run summary page -> Artifacts -> hermes-msix-win32-x64.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-msix-unsigned
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: unsigned MSIX (win32-x64)
+    runs-on: windows-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Full history: the build driver resolves the commit and may describe
+          # it against tags.
+          fetch-depth: 0
+
+      - name: Set up host Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Verify host tools
+        shell: pwsh
+        run: |
+          python --version
+          git --version
+
+      # Pinned Python 3.14, Node, pnpm and the native toolchain are prepared by
+      # the build driver itself (PM), so no other setup action is needed.
+      - name: Build bundled sideload MSIX (unsigned)
+        shell: pwsh
+        run: ./scripts/build-bundle.ps1
+
+      - name: List packages
+        shell: pwsh
+        run: |
+          Get-ChildItem apps/desktop/release -Filter '*.msix*' |
+            Select-Object Name, @{n = 'MB'; e = { [math]::Round($_.Length / 1MB, 1) } } |
+            Format-Table -AutoSize
+
+      - name: Upload MSIX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hermes-msix-win32-x64
+          path: |
+            apps/desktop/release/*.msix
+            apps/desktop/release/*.msixbundle
+          if-no-files-found: error
+          retention-days: 14
