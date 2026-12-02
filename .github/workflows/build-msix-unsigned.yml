@@ -1,30 +1,50 @@
 name: build-msix-unsigned
 
-# Builds the bundled Windows sideload MSIX on GitHub-hosted runners.
+# Builds the bundled Windows sideload MSIX on a GitHub-hosted runner and (by
+# default) publishes it to a GitHub Release in the same run.
 #
-# Dispatch-only: it costs ~30-60 minutes per run, so it never starts on push.
+# Two dispatch modes:
+#   * build + publish: leave `run_id` empty. ~30-60 minutes.
+#   * publish only:    set `run_id` to an earlier successful run of this
+#                      workflow. Downloads that run's artifact and publishes
+#                      it without rebuilding.
+#
 # The packages are unsigned (scripts/build-bundle.ps1 strips AZURE_SIGN_* on
-# purpose); installing them needs Developer Mode plus
-#   Add-AppxPackage -Path .\Hermes-*.msix -AllowUnsigned
-# or a self-signed certificate trusted on the target machine.
+# purpose). Install on the target machine:
+#   Add-AppxPackage -Path .\*.msix -AllowUnsigned
+# (needs Windows Developer Mode), or re-sign with a trusted certificate.
 #
-# Download: run summary page -> Artifacts -> hermes-msix-win32-x64.
+# Artifact: run summary page -> Artifacts -> hermes-msix-win32-x64.
 
 on:
   workflow_dispatch:
-
-permissions:
-  contents: read
+    inputs:
+      publish:
+        description: 'Publish the MSIX to a GitHub Release'
+        type: boolean
+        default: true
+      tag:
+        description: 'Release tag override (empty = v<version> from the package name)'
+        type: string
+        default: ''
+      run_id:
+        description: 'Publish an existing run''s artifact instead of building (leave empty to build)'
+        type: string
+        default: ''
 
 concurrency:
-  group: build-msix-unsigned
+  # A publish-only run must not cancel an in-flight build of the same workflow.
+  group: build-msix-unsigned-${{ inputs.run_id != '' && 'publish' || 'build' }}
   cancel-in-progress: true
 
 jobs:
   build:
     name: unsigned MSIX (win32-x64)
+    if: inputs.run_id == ''
     runs-on: windows-latest
     timeout-minutes: 300
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -66,3 +86,95 @@ jobs:
             apps/desktop/release/*.msixbundle
           if-no-files-found: error
           retention-days: 14
+
+  publish:
+    name: publish GitHub Release
+    needs: [build]
+    # Runs after a fresh build, or on its own when `run_id` names an earlier run.
+    if: >-
+      always() && !cancelled() && inputs.publish
+      && (inputs.run_id != '' || needs.build.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download artifact from this run
+        if: inputs.run_id == ''
+        uses: actions/download-artifact@v4
+        with:
+          name: hermes-msix-win32-x64
+          path: dist
+
+      - name: Download artifact from the named run
+        if: inputs.run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: hermes-msix-win32-x64
+          path: dist
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Resolve tag from the package
+        id: meta
+        shell: pwsh
+        env:
+          TAG_INPUT: ${{ inputs.tag }}
+        run: |
+          $msix = Get-ChildItem dist -Filter '*.msix' -Recurse | Select-Object -First 1
+          if (-not $msix) { throw 'artifact contains no .msix file' }
+
+          $tag = $env:TAG_INPUT.Trim()
+          if (-not $tag) {
+            $match = [regex]::Match($msix.Name, '\d+\.\d+\.\d+')
+            if (-not $match.Success) {
+              throw "cannot derive a version from '$($msix.Name)'; pass the tag input"
+            }
+            $tag = 'v' + $match.Value
+          } elseif ($tag -notmatch '^v') {
+            $tag = "v$tag"
+          }
+
+          "msix=$($msix.FullName)" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          Write-Host "package: $($msix.Name) -> release $tag"
+
+      - name: Create or update the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          MSIX: ${{ steps.meta.outputs.msix }}
+        run: |
+          $notes = @'
+          Hermes Desktop (AI4tools fork of NousResearch/hermes-agent) — unsigned Windows MSIX, built by GitHub Actions.
+
+          Install (Windows 11 22H2+, Developer Mode on):
+
+          ```powershell
+          Add-AppxPackage -Path .\*.msix -AllowUnsigned
+          ```
+
+          Or import a trusted certificate and sign the package before installing.
+          '@
+
+          gh release view $env:TAG 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $env:TAG --title "Hermes Desktop $($env:TAG.TrimStart('v'))" --notes $notes
+            if ($LASTEXITCODE -ne 0) { throw "could not create release $($env:TAG)" }
+          } else {
+            Write-Host "release $($env:TAG) exists; uploading the package into it"
+          }
+
+          gh release upload $env:TAG $env:MSIX --clobber
+          if ($LASTEXITCODE -ne 0) { throw "could not upload $env:MSIX to $($env:TAG)" }
+
+      - name: Summary
+        shell: pwsh
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          "Published: https://github.com/${{ github.repository }}/releases/tag/$env:TAG" |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
