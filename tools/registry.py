@@ -1107,6 +1107,24 @@ class ToolRegistry:
         # narrowed to the handler's signature and loses session_id/turn_id.
         audit_ctx = dict(kwargs)
 
+        # S4: EXECUTE is a credential, not a switch. No-op unless a grant context
+        # is entered or HERMES_GRANT_ENFORCE is set (see capability_map.enforcement_on).
+        if required_cap == "EXECUTE":
+            from tools.capability_map import approval_required, authorize
+
+            grant_refusal = authorize(name, args)
+
+            if grant_refusal:
+                _audit_tool_call(name, required_cap, audit_ctx,
+                                 f"grant:{grant_refusal.get('reason', 'denied')}")
+
+                return tool_error(grant_refusal.get("error", "grant_denied"),
+                                  **{k: v for k, v in grant_refusal.items() if k != "error"})
+
+            if approval_required(name):
+                # A grant buys reach, never consent: the human gate upstream still runs.
+                _audit_tool_call(name, required_cap, audit_ctx, "grant:ok approval_required")
+
         from tools.arg_validation import check_tool_args, flag_unknown_args
         refusal, unknown, valid = check_tool_args(entry, args)
         if refusal is not None:
