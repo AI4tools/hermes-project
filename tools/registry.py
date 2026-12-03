@@ -241,6 +241,9 @@ class ToolEntry:
     # its own arguments and config. The executor floors its generic tool deadline by this so a
     # tool's own timeout is the one that fires — see get_deadline_floor.
     deadline_floor: Optional[Callable] = None
+    #: Roadmap S1: capability a call needs. Empty means "unset" — dispatch then
+    #: classifies by name via ``tools.capability_map`` (unclassified => EXECUTE).
+    capability: str = ""
 
 
 class _PluginOverridePolicy:
@@ -693,6 +696,7 @@ class ToolRegistry:
 
     def register_toolset_alias(self, alias: str, toolset: str) -> None:
         """Register an explicit alias for a canonical toolset name."""
+        assert_not_frozen("toolset_alias", detail=f"{alias} -> {toolset}")
         with self._lock:
             existing = self._toolset_aliases.get(alias)
             if existing and existing != toolset:
@@ -717,6 +721,7 @@ class ToolRegistry:
     ) -> _PluginOverridePolicy:
         """Bind a plugin module namespace to its current operator opt-in. The identity-bearing
         result lets unload/reload revoke a stale authorization without losing attribution."""
+        assert_not_frozen("plugin_enable", detail=module_namespace)
         scope = normalize_scope(scope)
         with self._lock:
             policy = _PluginOverridePolicy(allowed)
@@ -854,6 +859,8 @@ class ToolRegistry:
         if not isinstance(schema, dict):
             raise ValueError(
                 f"Tool {name!r}: schema must be a dict, got {type(schema).__name__}")
+        # S2: one gate for every mutation entry point.
+        assert_not_frozen("tool_register", detail=f"{name} @ {toolset}")
         params = schema.get("parameters")
         if params is not None and not isinstance(params, dict):
             raise ValueError(
@@ -1083,6 +1090,23 @@ class ToolRegistry:
         entry = self.get_entry(name, scope=scope)
         if not entry:
             return tool_error(f"Unknown tool: {name}")
+        # ── S1: capability gate ────────────────────────────────────────────
+        # Checked before argument validation and before any handler runs, so a
+        # refused call cannot spawn a process, write a file, or touch a device.
+        # Classification comes from the entry (static) and falls back to the
+        # static map; unclassified tools are EXECUTE.
+        from tools.capability_map import capability_for, current_caps, denied_result
+        required_cap = getattr(entry, "capability", None) or capability_for(name)
+        if required_cap not in current_caps():
+            refusal = denied_result(name, required_cap)
+            outcome = "denied"
+            _audit_tool_call(name, required_cap, kwargs, outcome)
+            return tool_error(refusal["error"], **{k: v for k, v in refusal.items() if k != "error"})
+
+        # S0: keep a copy of the caller context for auditing — ``kwargs`` below is
+        # narrowed to the handler's signature and loses session_id/turn_id.
+        audit_ctx = dict(kwargs)
+
         from tools.arg_validation import check_tool_args, flag_unknown_args
         refusal, unknown, valid = check_tool_args(entry, args)
         if refusal is not None:
@@ -1097,10 +1121,14 @@ class ToolRegistry:
                 result = _run_async(entry.handler(args, **kwargs))
             else:
                 result = entry.handler(args, **kwargs)
-            return flag_unknown_args(self._normalize_handler_result(name, result), name, unknown, valid)
+            normalized = flag_unknown_args(self._normalize_handler_result(name, result), name, unknown, valid)
+            _audit_tool_call(name, required_cap, audit_ctx, "ok", args=_args_digest(args))
+
+            return normalized
         except Exception as e:
             # exc_info already renders the exception, so keep the message copy bounded.
             logger.exception("Tool %s dispatch error: %s", name, _bound_error_text(str(e)))
+            _audit_tool_call(name, required_cap, audit_ctx, "error", args=_args_digest(args))
             # Sanitize so framing tokens/CDATA/fences in exception text aren't structural noise.
             from storage_user_copy import error_type_name
             raw = f"Tool execution failed: {error_type_name(e)}: {e}"
@@ -1226,6 +1254,46 @@ registry = ToolRegistry()
 
 # Tool handlers must return JSON strings; these replace the ubiquitous
 # ``json.dumps({"error": msg}, ensure_ascii=False)`` boilerplate.
+
+
+from tools.capability_map import RegistryFrozenError, assert_not_frozen  # noqa: E402
+
+
+def _args_digest(args) -> str:
+    """Short stable digest of the arguments — auditable without logging payloads."""
+    try:
+        import hashlib
+
+        blob = json.dumps(args, sort_keys=True, ensure_ascii=False, default=str).encode()
+        return hashlib.sha256(blob).hexdigest()[:12]
+    except Exception:
+        return "?"
+
+
+def _audit_tool_call(name: str, capability: str, kwargs: dict, outcome: str, **extra) -> None:
+    """S0: one line per dispatch — who (session/turn), which tool, which
+    capability, whether it landed. Stable ``[audit]`` prefix so
+    ``grep '[audit]'`` reconstructs a whole turn after the fact."""
+    try:
+        session = (
+            kwargs.get("session_key")
+            or kwargs.get("session_id")
+            or kwargs.get("profile")
+            or "-"
+        )
+        turn = kwargs.get("turn_id") or kwargs.get("task_id") or "-"
+        tail = " ".join(f"{k}={v}" for k, v in extra.items())
+        logger.info(
+            "[audit] tool=%s cap=%s session=%s turn=%s outcome=%s%s",
+            name,
+            capability,
+            session,
+            turn,
+            outcome,
+            (" " + tail) if tail else "",
+        )
+    except Exception:  # auditing must never break a dispatch
+        pass
 
 
 def tool_error(message, **extra) -> str:

@@ -461,6 +461,13 @@ class GatewayTurnMixin(GatewayBackgroundMixin, GatewayTurnPrepareMixin, GatewayT
         See #95518.
         """
         from gateway.run import _profile_runtime_scope
+        from tools.capability_map import RegistryFrozenError, assert_not_frozen
+
+        try:
+            assert_not_frozen("mcp_reload")
+        except RegistryFrozenError as exc:
+            return f"mcp reload refused: {exc}"
+
         multiplex = bool(getattr(self.config, "multiplex_profiles", False))
         if multiplex and not get_hermes_home_override():
             profile_home = self._resolve_profile_home_for_source(event.source)
