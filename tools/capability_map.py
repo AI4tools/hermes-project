@@ -248,9 +248,20 @@ class GrantScope:
 
     write: tuple[str, ...] = ()
     tools: tuple[str, ...] = ("*",)
+    devices: tuple[str, ...] = ()
+
+    def allows_device(self, device_id: str) -> bool:
+        """A device must be named explicitly (or granted ``*``)."""
+        return any(pat == "*" or fnmatch.fnmatchcase(device_id, pat) for pat in self.devices)
 
     def allows_tool(self, name: str) -> bool:
-        return any(fnmatch.fnmatchcase(name, pattern) for pattern in self.tools)
+        """Exact name, a glob, or a family prefix (``unity`` covers ``unity_*``)."""
+        return any(
+            pattern == "*"
+            or fnmatch.fnmatchcase(name, pattern)
+            or name.startswith(pattern)
+            for pattern in self.tools
+        )
 
     def allows_path(self, path: str) -> bool:
         if not self.write:
@@ -477,6 +488,15 @@ def authorize(name: str, args: dict | None = None, *, now: float | None = None) 
     if path is not None and not grant.scope.allows_path(path):
         return _refuse("path_out_of_scope", grant, tool=name, path=path)
 
+    # 5b. device authorization — an EXECUTE grant does not reach a machine
+    if is_device_tool(name):
+        device_id = _device_arg(args)
+
+        if not device_id:
+            return _refuse("device_required", grant, tool=name)
+        if not grant.scope.allows_device(device_id):
+            return _refuse("device_unauthorized", grant, tool=name, device=device_id)
+
     # 6. budget — atomic, so two threads cannot both take the last unit
     with _grant_lock:
         if grant.exhausted():
@@ -493,6 +513,28 @@ def authorize(name: str, args: dict | None = None, *, now: float | None = None) 
 #: ``tools/approval.py``'s human confirmation. This list only labels the audit
 #: line and keeps the two mechanisms from being confused for each other.
 HIGH_RISK_PREFIXES = ("terminal", "shell", "computer_use", "browser_exec", "mcp.", "mcp__")
+
+
+#: Tools that drive a physical device (S6). They need a device grant on top of
+#: EXECUTE: possession of the capability is not possession of the machine.
+DEVICE_TOOL_PREFIXES = ("unity", "adb", "browser", "computer_use", "mcp__unity", "mcp__adb",
+                        "mcp__browser", "device_")
+
+_DEVICE_ARG_KEYS = ("device_id", "device", "target_device", "serial")
+
+
+def is_device_tool(name: str) -> bool:
+    return any(name == prefix or name.startswith(prefix) for prefix in DEVICE_TOOL_PREFIXES)
+
+
+def _device_arg(args: dict) -> str:
+    for key in _DEVICE_ARG_KEYS:
+        value = args.get(key)
+
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+
+    return ""
 
 
 def approval_required(name: str) -> bool:
