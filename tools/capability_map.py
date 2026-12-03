@@ -9,6 +9,17 @@ sees refusals.
 Deliberately static: the map is built once at import and never mutated at
 runtime, because "a tool can be reclassified while the session runs" is how a
 soul-mode scope quietly regains EXECUTE.
+
+Two modes, and the difference is load-bearing:
+
+* **staged** (default) — the ambient capability set is ALL_CAPS, so an
+  unmodified process dispatches exactly as it did before S1. Grants exist but
+  are not demanded.
+* **strict** (``HERMES_REQUIRE_GRANT=1``) — the ambient set is SOUL_CAPS, so
+  EXECUTE exists only inside a grant context. Without one, ``write_file``,
+  ``terminal`` and friends are refused before any handler runs. This is the mode
+  that turns S4 from a mechanism into a constraint; set it once for the gateway
+  process and every session it serves inherits it.
 """
 
 from __future__ import annotations
@@ -76,9 +87,27 @@ PREFIX_RULES: tuple[tuple[str, str], ...] = (
     ("skill.", EXECUTE),
 )
 
-_current_caps: contextvars.ContextVar[FrozenSet[str]] = contextvars.ContextVar(
-    "hermes_tool_caps", default=ALL_CAPS
+#: ``None`` = "no explicit scope set": the ambient set is then derived from the
+#: mode on every read, so toggling HERMES_REQUIRE_GRANT works without a re-import.
+_current_caps: contextvars.ContextVar[FrozenSet[str] | None] = contextvars.ContextVar(
+    "hermes_tool_caps", default=None
 )
+
+_REQUIRE_GRANT_VALUES = {"1", "true", "yes", "on"}
+
+
+def strict_mode() -> bool:
+    """True when EXECUTE may only come from a grant (``HERMES_REQUIRE_GRANT``)."""
+    return os.environ.get("HERMES_REQUIRE_GRANT", "").strip().lower() in _REQUIRE_GRANT_VALUES
+
+
+def mode_name() -> str:
+    return "strict" if strict_mode() else "staged"
+
+
+def ambient_caps() -> FrozenSet[str]:
+    """What a context has when it has not narrowed one explicitly."""
+    return SOUL_CAPS if strict_mode() else ALL_CAPS
 
 
 def capability_for(name: str) -> str:
@@ -98,12 +127,25 @@ def registry_frozen() -> bool:
     Dispatch filtering (S1) only hides tools; this is the structural half: while
     a SOUL scope is active, ``register()`` refuses, so an MCP server or plugin
     cannot be re-attached behind the model's back.
+
+    Only an explicitly narrowed context counts. ``HERMES_REQUIRE_GRANT`` narrows
+    the *ambient* set too, and import-time registration happens in that ambience
+    with no session attached — treating that as frozen would refuse every tool at
+    boot. Sessions narrow explicitly (capability_scope / grant_session), and
+    those are the writes this gate must stop.
     """
-    return EXECUTE not in current_caps()
+    explicit = _current_caps.get()
+
+    if explicit is None:
+        return False
+
+    return EXECUTE not in explicit
 
 
 def current_caps() -> FrozenSet[str]:
-    return _current_caps.get()
+    caps = _current_caps.get()
+
+    return ambient_caps() if caps is None else caps
 
 
 def set_caps(caps: Iterable[str]) -> contextvars.Token:
@@ -162,12 +204,15 @@ def assert_not_frozen(action: str, *, detail: str = "") -> None:
     Auditing happens here rather than at each call site, so a new mutation entry
     point cannot forget it.
     """
-    if EXECUTE in current_caps():
+    # Same rule as registry_frozen(): a strict *ambient* default must still allow
+    # import-time registration, so only an explicit narrowing blocks writes.
+    if not registry_frozen():
         return
 
     logging.getLogger(__name__).warning(
-        "[audit] action=%s outcome=registry_frozen caps=%s%s",
+        "[audit] action=%s outcome=registry_frozen mode=%s caps=%s%s",
         action,
+        mode_name(),
         sorted(current_caps()),
         (" detail=" + detail) if detail else "",
     )
@@ -337,6 +382,9 @@ def enforcement_on() -> bool:
     Deliberately staged: upstream callers keep S1 semantics until either a grant
     context is entered or the process opts in with ``HERMES_GRANT_ENFORCE=1``.
     """
+    if strict_mode():
+        return True
+
     return _current_grant.get() is not None or os.environ.get("HERMES_GRANT_ENFORCE", "").strip() in {
         "1",
         "true",
@@ -350,7 +398,7 @@ def _refuse(reason: str, grant: Grant | None, **extra) -> dict:
         payload["grant_id"] = grant.grant_id
         payload["actor"] = grant.actor
     logging.getLogger(__name__).warning(
-        "[audit] action=grant outcome=%s%s", reason, (" " + str(extra)) if extra else ""
+        "[audit] action=grant outcome=%s mode=%s%s", reason, mode_name(), (" " + str(extra)) if extra else ""
     )
 
     return payload
@@ -362,7 +410,8 @@ def _demote(grant: Grant, reason: str) -> None:
         return
     _current_caps.set(SOUL_CAPS)
     logging.getLogger(__name__).warning(
-        "[audit] action=grant outcome=auto_demote reason=%s grant_id=%s actor=%s used=%s/%s",
+        "[audit] action=grant outcome=auto_demote mode=%s reason=%s grant_id=%s actor=%s used=%s/%s",
+        mode_name(),
         reason,
         grant.grant_id,
         grant.actor,
