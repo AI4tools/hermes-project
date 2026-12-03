@@ -1112,6 +1112,14 @@ class ToolRegistry:
         if required_cap == "EXECUTE":
             from tools.capability_map import approval_required, authorize
 
+            args, domain_refusal = _apply_exec_domain(name, args, kwargs.get("session_id"))
+
+            if domain_refusal is not None:
+                _audit_tool_call(name, required_cap, audit_ctx, "domain:escape")
+
+                return tool_error(domain_refusal["error"],
+                                  **{k: v for k, v in domain_refusal.items() if k != "error"})
+
             grant_refusal = authorize(name, args)
 
             if grant_refusal:
@@ -1275,6 +1283,59 @@ registry = ToolRegistry()
 
 
 from tools.capability_map import RegistryFrozenError, assert_not_frozen  # noqa: E402
+
+
+#: Tools whose path argument is a write target. ``terminal`` gets its cwd confined
+#: separately — the command text itself is not a path we can police here.
+_EXEC_DOMAIN_PATH_TOOLS = {"write_file", "patch", "apply_patch", "edit_file", "create_file"}
+_EXEC_DOMAIN_CWD_TOOLS = {"terminal", "shell", "bash"}
+
+
+def _apply_exec_domain(name: str, args: dict, session_id) -> tuple[dict, dict | None]:
+    """Rewrite a tool's path/cwd into the session workspace, or refuse (S7b).
+
+    Off unless ``HERMES_EXEC_DOMAIN=1``: a relative path becomes relative to the
+    workspace, an absolute path or ``..`` that leaves it becomes a structured
+    refusal instead of a write outside.
+    """
+    try:
+        from gateway.exec_domain import (
+            CWD_ARG_KEYS,
+            PATH_ARG_KEYS,
+            DomainEscape,
+            confine,
+            enabled,
+        )
+    except Exception:
+        return args, None
+
+    if not enabled() or not isinstance(args, dict) or not session_id:
+        return args, None
+
+    if name in _EXEC_DOMAIN_PATH_TOOLS:
+        keys = PATH_ARG_KEYS
+    elif name in _EXEC_DOMAIN_CWD_TOOLS:
+        keys = CWD_ARG_KEYS
+    else:
+        return args, None
+
+    rewritten = dict(args)
+    for key in keys:
+        value = rewritten.get(key)
+        if not isinstance(value, str) or not value.strip():
+            continue
+        try:
+            rewritten[key] = str(confine(value, str(session_id)))
+        except DomainEscape as exc:
+            return args, {
+                "error": "domain_escape",
+                "reason": exc.code,
+                "path": exc.path,
+                "workspace": exc.root,
+                "tool": name,
+            }
+
+    return rewritten, None
 
 
 def _args_digest(args) -> str:
