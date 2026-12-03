@@ -498,3 +498,17 @@ HIGH_RISK_PREFIXES = ("terminal", "shell", "computer_use", "browser_exec", "mcp.
 def approval_required(name: str) -> bool:
     """True when the call must also clear the human approval gate."""
     return any(name == prefix or name.startswith(prefix) for prefix in HIGH_RISK_PREFIXES)
+
+
+def reset_runtime_state() -> None:
+    """Drop every piece of per-context capability state.
+
+    Test isolation, and the recovery path after an aborted turn: any narrowed
+    capability set, the current grant, and the minted-grant table all go back to
+    "nothing has happened yet". Ambient mode (staged/strict) still decides the
+    default on the next read.
+    """
+    _current_caps.set(None)
+    _current_grant.set(None)
+    with _grant_lock:
+        _grants.clear()

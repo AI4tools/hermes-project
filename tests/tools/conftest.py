@@ -237,3 +237,22 @@ def disable_lazy_stt_install():
     """
     with patch("tools.transcription_tools._try_lazy_install_stt", return_value=False):
         yield
+
+
+@pytest.fixture(autouse=True)
+def _isolate_capability_state():
+    """No test may inherit another test's capability scope, grant or freeze.
+
+    The capability gate keeps its state in contextvars, so a test that narrows
+    the set and dies before resetting would leave every later ``dispatch`` in the
+    same worker refused. Resetting on both sides of the test makes the order
+    irrelevant — including when the test body raises.
+    """
+    from tools.capability_map import reset_runtime_state
+
+    reset_runtime_state()
+
+    try:
+        yield
+    finally:
+        reset_runtime_state()
