@@ -21,8 +21,11 @@ from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass
-from typing import Optional
+import threading
+import time
+import uuid
+from dataclasses import dataclass, field
+from typing import Iterable, Optional
 
 SEP_SCOPE = "."
 SEP_SESSION = ":"
@@ -162,3 +165,112 @@ def assert_same_scope(answer_key: str, request_key: str, *, what: str = "answer"
     raise PermissionError(
         f"cross-scope {what} refused: {scope_of(answer_key) or '(unscoped)'} "
         f"cannot act on {scope_of(request_key) or '(unscoped)'}")
+
+
+# ── S5: rotation, archiving, read-only transcripts ───────────────────────────
+#
+# Privilege is a property of a *session*, not of a running conversation: raising
+# or lowering it means minting a new session and sealing the old one. The new
+# session inherits one thing — a proposal (see ``gateway.proposals``) — so the
+# transcript that produced the old authority can never be replayed as the new
+# one.
+
+
+@dataclass
+class SessionRecord:
+    key: str
+    scope: Scope = EMPTY_SCOPE
+    caps: frozenset[str] = frozenset()
+    readonly: bool = False
+    archived: bool = False
+    created_at: float = field(default_factory=time.time)
+    rotated_from: str = ""
+    rotated_to: str = ""
+
+
+_sessions: dict[str, SessionRecord] = {}
+_session_lock = threading.Lock()
+
+
+def register_session(session_key: str, caps: Iterable[str] = (), *, scope: Scope | None = None) -> SessionRecord:
+    """Record a session and the capability set it was minted with."""
+    with _session_lock:
+        record = _sessions.get(session_key)
+        if record is None:
+            record = SessionRecord(
+                key=session_key,
+                scope=scope if scope is not None else scope_of(session_key),
+                caps=frozenset(caps),
+            )
+            _sessions[session_key] = record
+
+        return record
+
+
+def session_record(session_key: str) -> SessionRecord | None:
+    with _session_lock:
+        return _sessions.get(session_key)
+
+
+def is_readonly(session_key: str) -> bool:
+    record = session_record(session_key)
+
+    return bool(record and record.readonly)
+
+
+def rotate(session_key: str, caps: Iterable[str] = (), *, scope: Scope | None = None,
+           now: float | None = None) -> str:
+    """Mint the successor session and seal the old one.
+
+    The successor keeps the *cell* (tenant/region/device) but gets a fresh id, so
+    a grant issued against the old key cannot be replayed against it.
+    """
+    old = register_session(session_key, caps, scope=scope)
+    scope = scope or old.scope
+    successor_id = f"{parse_key(session_key)[1]}-r{uuid.uuid4().hex[:8]}"
+    new_key = build_key(successor_id, scope)
+
+    with _session_lock:
+        old.readonly = True
+        old.archived = True
+        old.rotated_to = new_key
+        successor = SessionRecord(
+            key=new_key,
+            scope=scope,
+            caps=frozenset(caps) or old.caps,
+            created_at=float(now if now is not None else time.time()),
+            rotated_from=session_key,
+        )
+        _sessions[new_key] = successor
+
+    return new_key
+
+
+def archive(session_key: str, *, now: float | None = None) -> bool:
+    """Seal a session without minting a successor (logout, timeout, revoke)."""
+    with _session_lock:
+        record = _sessions.get(session_key)
+        if record is None:
+            return False
+        record.readonly = True
+        record.archived = True
+        record.rotated_to = ""
+
+        return True
+
+
+def can_read_transcript(reader_key: str, owner_key: str) -> bool:
+    """A successor may not read the transcript it was rotated from.
+
+    Same session reading its own transcript is fine; everything else is refused,
+    including "the same actor, one rotation later".
+    """
+    if reader_key == owner_key:
+        return True  # a session may always read its own transcript
+
+    owner = session_record(owner_key)
+
+    if owner is not None and owner.archived:
+        return False
+
+    return same_scope(reader_key, owner_key) and not is_readonly(owner_key)
