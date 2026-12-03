@@ -6,6 +6,7 @@ are imported lazily inside method bodies (import cycle) so ``patch("gateway.run.
 from __future__ import annotations
 
 from pm import install_hint
+import functools
 import logging
 from typing import TYPE_CHECKING
 import asyncio
@@ -87,6 +88,27 @@ _CONTEXT_OVERFLOW_ERROR_PHRASES = (
     "request entity too large", "prompt is too long",
     "payload too large", "input is too long",
 )
+
+def _guarded_when_enabled(coro_fn):
+    """Arm the control-plane write guard around one request when it is enabled.
+
+    Off by default (``HERMES_CONTROL_PLANE_GUARD=1`` turns it on): the guard
+    patches builtins, so a process that has not opted in must keep behaving
+    exactly as before.
+    """
+
+    @functools.wraps(coro_fn)
+    async def wrapper(*args, **kwargs):
+        from gateway.control_plane_guard import control_plane_guard, guard_enabled_by_env
+
+        if not guard_enabled_by_env():
+            return await coro_fn(*args, **kwargs)
+
+        with control_plane_guard():
+            return await coro_fn(*args, **kwargs)
+
+    return wrapper
+
 
 def _unexpected_silence_reply() -> str:
     """Reply when the model returned only a silence marker for a message that needed an answer."""
@@ -186,6 +208,7 @@ class GatewayTurnMixin(GatewayBackgroundMixin, GatewayTurnPrepareMixin, GatewayT
             return adapter._post_delivery_callbacks.pop(key, None)
         return None
 
+    @_guarded_when_enabled
     async def _handle_message_with_agent(self, event, source, _quick_key: str, run_generation: int):
         """Inner handler that runs under the _running_agents sentinel guard."""
         _msg_start_time = time.time()
