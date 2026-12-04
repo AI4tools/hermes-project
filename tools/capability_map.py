@@ -1,26 +1,4 @@
-"""Capability bits for tool dispatch (roadmap S1).
-
-Three capabilities, and one rule: a tool is dispatched only when the *current
-context* holds its capability. Nothing here changes existing behaviour —
-``current_caps()`` defaults to all three, so an unmodified process dispatches
-exactly as it did before; only code that opts into a narrower scope (``caps``)
-sees refusals.
-
-Deliberately static: the map is built once at import and never mutated at
-runtime, because "a tool can be reclassified while the session runs" is how a
-soul-mode scope quietly regains EXECUTE.
-
-Two modes, and the difference is load-bearing:
-
-* **staged** (default) — the ambient capability set is ALL_CAPS, so an
-  unmodified process dispatches exactly as it did before S1. Grants exist but
-  are not demanded.
-* **strict** (``HERMES_REQUIRE_GRANT=1``) — the ambient set is SOUL_CAPS, so
-  EXECUTE exists only inside a grant context. Without one, ``write_file``,
-  ``terminal`` and friends are refused before any handler runs. This is the mode
-  that turns S4 from a mechanism into a constraint; set it once for the gateway
-  process and every session it serves inherits it.
-"""
+"""Capability bits for tool dispatch (roadmap S1)."""
 
 from __future__ import annotations
 
@@ -43,10 +21,7 @@ ALL_CAPS: FrozenSet[str] = frozenset({OBSERVE, PROPOSE, EXECUTE})
 SOUL_CAPS: FrozenSet[str] = frozenset({OBSERVE, PROPOSE})
 STRICT_SOUL_CAPS: FrozenSet[str] = frozenset({PROPOSE})
 
-#: Read-only surface. Anything not listed here is EXECUTE (deny-by-assumption:
-#: a new tool is dangerous until someone classifies it).
 CAPABILITY_MAP: dict[str, str] = {
-    # observe: read the workspace / query state
     "read_file": OBSERVE,
     "grep": OBSERVE,
     "find_in_file": OBSERVE,
@@ -58,11 +33,9 @@ CAPABILITY_MAP: dict[str, str] = {
     "git_status": OBSERVE,
     "git_log": OBSERVE,
     "git_diff": OBSERVE,
-    # propose: produce a plan / patch without landing it
     "todo_write": PROPOSE,
     "todo_list": PROPOSE,
     "ask_user": PROPOSE,
-    # execute: side effects
     "write_file": EXECUTE,
     "patch": EXECUTE,
     "apply_patch": EXECUTE,
@@ -78,8 +51,6 @@ CAPABILITY_MAP: dict[str, str] = {
     "skill.install": EXECUTE,
 }
 
-#: Prefix rules for tool families that are registered dynamically (MCP servers,
-#: plugins, skills). A new ``mcp__x__y`` tool is EXECUTE until proven otherwise.
 PREFIX_RULES: tuple[tuple[str, str], ...] = (
     ("mcp.", EXECUTE),
     ("mcp__", EXECUTE),
@@ -87,28 +58,22 @@ PREFIX_RULES: tuple[tuple[str, str], ...] = (
     ("skill.", EXECUTE),
 )
 
-#: ``None`` = "no explicit scope set": the ambient set is then derived from the
-#: mode on every read, so toggling HERMES_REQUIRE_GRANT works without a re-import.
 _current_caps: contextvars.ContextVar[FrozenSet[str] | None] = contextvars.ContextVar(
     "hermes_tool_caps", default=None
 )
 
 _REQUIRE_GRANT_VALUES = {"1", "true", "yes", "on"}
 
-
 def strict_mode() -> bool:
     """True when EXECUTE may only come from a grant (``HERMES_REQUIRE_GRANT``)."""
     return os.environ.get("HERMES_REQUIRE_GRANT", "").strip().lower() in _REQUIRE_GRANT_VALUES
 
-
 def mode_name() -> str:
     return "strict" if strict_mode() else "staged"
-
 
 def ambient_caps() -> FrozenSet[str]:
     """What a context has when it has not narrowed one explicitly."""
     return SOUL_CAPS if strict_mode() else ALL_CAPS
-
 
 def capability_for(name: str) -> str:
     """The capability a tool requires. Unclassified tools are EXECUTE."""
@@ -120,20 +85,8 @@ def capability_for(name: str) -> str:
             return rule_cap
     return EXECUTE
 
-
 def registry_frozen() -> bool:
-    """S2: a context without EXECUTE may not *grow* the tool registry.
-
-    Dispatch filtering (S1) only hides tools; this is the structural half: while
-    a SOUL scope is active, ``register()`` refuses, so an MCP server or plugin
-    cannot be re-attached behind the model's back.
-
-    Only an explicitly narrowed context counts. ``HERMES_REQUIRE_GRANT`` narrows
-    the *ambient* set too, and import-time registration happens in that ambience
-    with no session attached — treating that as frozen would refuse every tool at
-    boot. Sessions narrow explicitly (capability_scope / grant_session), and
-    those are the writes this gate must stop.
-    """
+    """S2: a context without EXECUTE may not *grow* the tool registry."""
     explicit = _current_caps.get()
 
     if explicit is None:
@@ -141,17 +94,14 @@ def registry_frozen() -> bool:
 
     return EXECUTE not in explicit
 
-
 def current_caps() -> FrozenSet[str]:
     caps = _current_caps.get()
 
     return ambient_caps() if caps is None else caps
 
-
 def set_caps(caps: Iterable[str]) -> contextvars.Token:
     """Narrow the ambient capability set; pair with ``_current_caps.reset(token)``."""
     return _current_caps.set(frozenset(caps))
-
 
 @contextmanager
 def capability_scope(caps: Iterable[str]):
@@ -161,10 +111,8 @@ def capability_scope(caps: Iterable[str]):
     finally:
         _current_caps.reset(token)
 
-
 def denied_result(name: str, required: str) -> dict:
-    """The structured refusal handed back to the model (never a silent no-op:
-    silence makes the model retry, a typed refusal makes it propose instead)."""
+    """The structured refusal handed back to the model (never a silent no-op:"""
     return {
         "error": "capability_denied",
         "required": required,
@@ -173,17 +121,9 @@ def denied_result(name: str, required: str) -> dict:
         "hint": "This context is read-and-propose only. Produce a proposal instead of executing.",
     }
 
-
 class RegistryFrozenError(RuntimeError):
-    """Raised when a registry/config mutation is attempted without EXECUTE.
+    """Raised when a registry/config mutation is attempted without EXECUTE."""
 
-    Loud on purpose: a silent no-op leaves the caller believing the MCP server,
-    plugin or skill it just "added" is attached.
-    """
-
-
-#: Mutations that must never run in a frozen (SOUL) context. Named so the audit
-#: line and the refusal can say *what* was refused, not just "denied".
 FROZEN_ACTIONS = (
     "mcp_add",
     "mcp_reload",
@@ -196,16 +136,8 @@ FROZEN_ACTIONS = (
     "toolset_alias",
 )
 
-
 def assert_not_frozen(action: str, *, detail: str = "") -> None:
-    """One gate for every registry/config mutation (S2).
-
-    Raises :class:`RegistryFrozenError` when the current context lacks EXECUTE.
-    Auditing happens here rather than at each call site, so a new mutation entry
-    point cannot forget it.
-    """
-    # Same rule as registry_frozen(): a strict *ambient* default must still allow
-    # import-time registration, so only an explicit narrowing blocks writes.
+    """One gate for every registry/config mutation (S2)."""
     if not registry_frozen():
         return
 
@@ -222,25 +154,9 @@ def assert_not_frozen(action: str, *, detail: str = "") -> None:
         + (f" [{detail}]" if detail else "")
     )
 
-
-# ── S4: grants ───────────────────────────────────────────────────────────────
-#
-# EXECUTE stops being a switch and becomes a credential: an actor holding a
-# grant may run the tools the grant names, on the paths it names, until its ttl
-# runs out or its budget is spent. When either happens the context falls back to
-# SOUL on the spot (auto-demote), so "expired" never means "still running".
-#
-# Staged rollout: a context with no grant and no enforcement flag behaves
-# exactly as before (S1 semantics). Enforcement turns on when a grant context is
-# entered — or process-wide via ``HERMES_GRANT_ENFORCE=1``.
-
-#: Tools that may never be granted, whatever the credential says. Short-circuited
-#: first so a forged grant cannot even be considered for them.
 DENY_TOOLS: set[str] = set()
 
-#: Argument keys that name a filesystem target, most specific first.
 _WRITE_PATH_KEYS = ("file_path", "path", "target_path", "target", "destination", "directory", "dir")
-
 
 @dataclass(frozen=True)
 class GrantScope:
@@ -272,7 +188,6 @@ class GrantScope:
             if candidate == root_n or candidate.startswith(root_n + os.sep):
                 return True
         return False
-
 
 @dataclass
 class Grant:
@@ -307,13 +222,11 @@ class Grant:
             "auto_demote": self.auto_demote,
         }
 
-
 _grants: dict[str, Grant] = {}
 _grant_lock = threading.Lock()
 _current_grant: contextvars.ContextVar[Grant | None] = contextvars.ContextVar(
     "hermes_grant", default=None
 )
-
 
 def issue_grant(
     *,
@@ -341,10 +254,8 @@ def issue_grant(
         _grants[grant.grant_id] = grant
     return grant
 
-
 def current_grant() -> Grant | None:
     return _current_grant.get()
-
 
 def revoke_grant(grant_id: str | None = None) -> int:
     """Revoke by id, or the current context's grant. Returns how many were revoked."""
@@ -356,15 +267,9 @@ def revoke_grant(grant_id: str | None = None) -> int:
         grant.revoked = True
         return 1
 
-
 def grant_session(grant: Grant):
-    """Enter a grant context: caps become exactly what the grant grants.
-
-    Leaving the context restores the previous caps; an auto-demote inside it
-    therefore survives only as long as the grant does — which is the point.
-    """
+    """Enter a grant context: caps become exactly what the grant grants."""
     return _grant_context(grant)
-
 
 class _grant_context:
     def __init__(self, grant: Grant):
@@ -386,13 +291,8 @@ class _grant_context:
 
         return False
 
-
 def enforcement_on() -> bool:
-    """True when a call must present a grant.
-
-    Deliberately staged: upstream callers keep S1 semantics until either a grant
-    context is entered or the process opts in with ``HERMES_GRANT_ENFORCE=1``.
-    """
+    """True when a call must present a grant."""
     if strict_mode():
         return True
 
@@ -401,7 +301,6 @@ def enforcement_on() -> bool:
         "true",
         "yes",
     }
-
 
 def _refuse(reason: str, grant: Grant | None, **extra) -> dict:
     payload = {"error": "grant_denied", "reason": reason, **extra}
@@ -413,7 +312,6 @@ def _refuse(reason: str, grant: Grant | None, **extra) -> dict:
     )
 
     return payload
-
 
 def _demote(grant: Grant, reason: str) -> None:
     """Drop the context to SOUL the moment a grant stops covering the call."""
@@ -430,7 +328,6 @@ def _demote(grant: Grant, reason: str) -> None:
         grant.budget,
     )
 
-
 def _path_arg(args: dict) -> str | None:
     for key in _WRITE_PATH_KEYS:
         value = args.get(key)
@@ -438,28 +335,20 @@ def _path_arg(args: dict) -> str | None:
             return value
     return None
 
-
 def authorize(name: str, args: dict | None = None, *, now: float | None = None) -> dict | None:
-    """``None`` = allowed; a dict = structured refusal.
-
-    Order is deliberate and short-circuits: a call must fail for the *first*
-    reason that applies, so the refusal text cannot leak later checks.
-    """
+    """``None`` = allowed; a dict = structured refusal."""
     if not enforcement_on():
         return None
 
     args = args if isinstance(args, dict) else {}
 
-    # 1. deny list — never grantable, even with an otherwise valid credential.
     if name in DENY_TOOLS or any(fnmatch.fnmatchcase(name, pat) for pat in DENY_TOOLS):
         return _refuse("denied_tool", _current_grant.get(), tool=name)
 
     grant = _current_grant.get()
 
-    # 2. no grant / expired / revoked
     if grant is None:
         return _refuse("no_grant", None, tool=name)
-    # 2b. a grant the issuer never minted is forged, not merely stale
     if _grants.get(getattr(grant, "grant_id", "")) is not grant:
         _demote(grant, "unknown_grant")
 
@@ -474,21 +363,17 @@ def authorize(name: str, args: dict | None = None, *, now: float | None = None) 
 
         return _refuse("expired", grant, tool=name)
 
-    # 3. capability not in the grant
     required = capability_for(name)
     if required not in grant.grants:
         return _refuse("capability_not_granted", grant, tool=name, required=required)
 
-    # 4. tool not in scope.tools
     if not grant.scope.allows_tool(name):
         return _refuse("tool_out_of_scope", grant, tool=name)
 
-    # 5. path outside scope.write (only for calls that name a path)
     path = _path_arg(args)
     if path is not None and not grant.scope.allows_path(path):
         return _refuse("path_out_of_scope", grant, tool=name, path=path)
 
-    # 5b. device authorization — an EXECUTE grant does not reach a machine
     if is_device_tool(name):
         device_id = _device_arg(args)
 
@@ -497,7 +382,6 @@ def authorize(name: str, args: dict | None = None, *, now: float | None = None) 
         if not grant.scope.allows_device(device_id):
             return _refuse("device_unauthorized", grant, tool=name, device=device_id)
 
-    # 6. budget — atomic, so two threads cannot both take the last unit
     with _grant_lock:
         if grant.exhausted():
             _demote(grant, "budget_exhausted")
@@ -505,27 +389,17 @@ def authorize(name: str, args: dict | None = None, *, now: float | None = None) 
             return _refuse("budget_exhausted", grant, tool=name, budget=grant.budget)
         grant.used += 1
 
-    # 7. allowed
     return None
 
-
-#: Tools whose reach a grant must never silently widen: they still go through
-#: ``tools/approval.py``'s human confirmation. This list only labels the audit
-#: line and keeps the two mechanisms from being confused for each other.
 HIGH_RISK_PREFIXES = ("terminal", "shell", "computer_use", "browser_exec", "mcp.", "mcp__")
 
-
-#: Tools that drive a physical device (S6). They need a device grant on top of
-#: EXECUTE: possession of the capability is not possession of the machine.
 DEVICE_TOOL_PREFIXES = ("unity", "adb", "browser", "computer_use", "mcp__unity", "mcp__adb",
                         "mcp__browser", "device_")
 
 _DEVICE_ARG_KEYS = ("device_id", "device", "target_device", "serial")
 
-
 def is_device_tool(name: str) -> bool:
     return any(name == prefix or name.startswith(prefix) for prefix in DEVICE_TOOL_PREFIXES)
-
 
 def _device_arg(args: dict) -> str:
     for key in _DEVICE_ARG_KEYS:
@@ -536,20 +410,12 @@ def _device_arg(args: dict) -> str:
 
     return ""
 
-
 def approval_required(name: str) -> bool:
     """True when the call must also clear the human approval gate."""
     return any(name == prefix or name.startswith(prefix) for prefix in HIGH_RISK_PREFIXES)
 
-
 def reset_runtime_state() -> None:
-    """Drop every piece of per-context capability state.
-
-    Test isolation, and the recovery path after an aborted turn: any narrowed
-    capability set, the current grant, and the minted-grant table all go back to
-    "nothing has happened yet". Ambient mode (staged/strict) still decides the
-    default on the next read.
-    """
+    """Drop every piece of per-context capability state."""
     _current_caps.set(None)
     _current_grant.set(None)
     with _grant_lock:

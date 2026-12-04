@@ -1,15 +1,4 @@
-"""S5 — proposals: the only thing a rotated session inherits.
-
-A privilege change mints a new session (``gateway.session_key.rotate``). The new
-session starts with no transcript and exactly one inherited artifact: a proposal
-— a diff or a plan, addressed by the sha256 of its body.
-
-Two invariants make that worth anything:
-
-* the hash is recomputed from the stored body immediately before execution, so a
-  proposal edited in place fails closed (``proposal_hash_mismatch``);
-* the author cannot be the executor, so "提权" cannot mean "I approved myself".
-"""
+"""S5 — proposals: the only thing a rotated session inherits."""
 
 from __future__ import annotations
 
@@ -23,22 +12,17 @@ from pathlib import Path
 
 PROPOSAL_VERSION = 1
 
-
 class ProposalError(RuntimeError):
     code = "proposal_error"
-
 
 class ProposalHashMismatch(ProposalError):
     code = "proposal_hash_mismatch"
 
-
 class SelfApprovalDenied(ProposalError):
     code = "self_approval_denied"
 
-
 class ProposalNotFound(ProposalError):
     code = "proposal_not_found"
-
 
 @dataclass(frozen=True)
 class Proposal:
@@ -61,7 +45,6 @@ class Proposal:
             "version": PROPOSAL_VERSION,
         }
 
-
 def root() -> Path:
     """Where proposals live. ``HERMES_PROPOSALS_DIR`` wins so tests stay out of $HOME."""
     override = os.environ.get("HERMES_PROPOSALS_DIR", "").strip()
@@ -72,22 +55,17 @@ def root() -> Path:
 
     return Path(home) / "proposals" if home else Path.home() / ".hermes" / "proposals"
 
-
 def _canonical(body: str) -> bytes:
-    """The bytes the hash covers — LF-normalised so a Windows checkout of the same
-    text cannot produce a different digest."""
+    """The bytes the hash covers — LF-normalised so a Windows checkout of the same"""
     return str(body).replace("\r\n", "\n").encode("utf-8")
-
 
 def hash_body(body: str) -> str:
     return hashlib.sha256(_canonical(body)).hexdigest()
-
 
 def _paths(proposal_id: str) -> tuple[Path, Path]:
     base = root()
 
     return base / f"{proposal_id}.json", base / f"{proposal_id}.body"
-
 
 def write_proposal(*, kind: str, body: str, author: str, base_commit: str = "") -> Proposal:
     if kind not in {"diff", "plan"}:
@@ -111,7 +89,6 @@ def write_proposal(*, kind: str, body: str, author: str, base_commit: str = "") 
 
     return proposal
 
-
 def load_proposal(proposal_id: str) -> Proposal:
     meta_path, body_path = _paths(proposal_id)
     if not meta_path.exists() or not body_path.exists():
@@ -130,13 +107,8 @@ def load_proposal(proposal_id: str) -> Proposal:
         created_at=meta.get("created_at", 0.0),
     )
 
-
 def verify_proposal(proposal_id: str, sha256: str | None = None) -> Proposal:
-    """Recompute the digest from the stored body and compare.
-
-    Checked against **both** the recorded hash and the caller's expectation, so a
-    body edited on disk and a stale caller-held hash both fail closed.
-    """
+    """Recompute the digest from the stored body and compare."""
     proposal = load_proposal(proposal_id)
     actual = hash_body(proposal.body)
 
@@ -151,14 +123,9 @@ def verify_proposal(proposal_id: str, sha256: str | None = None) -> Proposal:
 
     return proposal
 
-
 def apply_proposal(proposal_id: str, actor: str, *, sha256: str | None = None,
                    caps: tuple[str, ...] = ()) -> dict:
-    """Verify, then hand the proposal back for execution.
-
-    Returns the payload the caller executes; it never executes anything itself.
-    Refuses when the author is the executor, or when the hash no longer matches.
-    """
+    """Verify, then hand the proposal back for execution."""
     proposal = verify_proposal(proposal_id, sha256)
 
     if str(actor or "").strip() == proposal.author:
