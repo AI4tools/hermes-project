@@ -3660,6 +3660,9 @@ export interface Translations extends NoticeTranslations {
       toggleContextUsage: string
       toggleRunningTimer: string
       toggleSessionTimer: string
+      pinStatusbar: string
+      unpinStatusbar: string
+      toggleStatusbarPinned: string
       toggleTerminal: string
       toggleTokensPerSecond: string
       toggleVersion: string

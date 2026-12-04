@@ -24,7 +24,32 @@ export const $statusbarVisible = modeBound('statusbarVisible', $statusbarVisible
   $statusbarVisiblePref.set(value)
 )
 
+// Pinned bar: the bar stays put until the user un-pins it. The pin lives in the
+// bar itself, so a pinned bar is never a dead end — its own button is the exit.
+const STATUSBAR_PINNED_STORAGE_KEY = 'hermes.desktop.statusbarPinned'
+const $statusbarPinnedPref = persistentAtom(STATUSBAR_PINNED_STORAGE_KEY, false, Codecs.bool)
+
+export const $statusbarPinned = $statusbarPinnedPref
+
+export function toggleStatusbarPinned(): boolean {
+  const pinned = !$statusbarPinnedPref.get()
+
+  $statusbarPinnedPref.set(pinned)
+
+  // Pinning implies showing: a pin that leaves the bar hidden would be a no-op.
+  if (pinned) {
+    $statusbarVisible.set(true)
+  }
+
+  return pinned
+}
+
 export function toggleStatusbarVisible() {
+  // Pinned wins over every other hide path (keybind, ⌘K row, simple mode).
+  if ($statusbarPinnedPref.get()) {
+    return
+  }
+
   $statusbarVisible.set(!$statusbarVisible.get())
 }
 

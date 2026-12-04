@@ -56,7 +56,8 @@ import {
 } from './api-transport'
 import { appIconCandidates, resolveAppIcon, shouldOverrideDockIcon } from './app-icon'
 import { registerAppUpdateIpc, applyPendingUpdate } from './app-update'
-import { registerConfigRepoIpc } from './config-repo'
+import { registerConfigRepoIpc, runConfigRepoAction } from './config-repo'
+import { createConfigSyncScheduler } from './config-sync-scheduler'
 import { stageAppInstallerFile } from './app-installer-file'
 import { createAppRelauncher, relaunchApp } from './app-relaunch'
 import {
@@ -1321,6 +1322,39 @@ const ACTIVE_HERMES_ROOT = path.join(HERMES_HOME, 'hermes-agent')
 // at module init; the script owns the "repo must be private" gate.
 registerConfigRepoIpc({ home: HERMES_HOME })
 
+// Per-minute config sync, plus one every N configuration writes
+// (`HERMES_CONFIG_SYNC_UPDATES_PER`, default 10). `-Action sync` itself decides
+// which side is newer, so the scheduler never has to know: it only reports when.
+const configSyncScheduler = createConfigSyncScheduler({
+  notify: result =>
+    rememberLog(
+      `[config-sync] ${result.ok ? 'ok' : 'failed'} ${result.lines.slice(-1)[0] ?? result.error ?? ''}`.trim()
+    ),
+  runAction: action => runConfigRepoAction(action, HERMES_HOME)
+})
+
+ipcMain.handle('hermes:config-repo:note-update', () => {
+  configSyncScheduler.noteUpdate()
+
+  return configSyncScheduler.stats()
+})
+
+ipcMain.handle('hermes:config-repo:sync-now', () => configSyncScheduler.syncNow('manual'))
+
+// Count real config.yaml writes as "updates": settings edits mostly land there,
+// and watching the file avoids every save path having to call us.
+function watchConfigWrites() {
+  try {
+    const target = path.join(HERMES_HOME, 'config.yaml')
+
+    if (fs.existsSync(target)) {
+      fs.watchFile(target, { interval: 5_000 }, () => configSyncScheduler.noteUpdate())
+    }
+  } catch (error) {
+    rememberLog(`[config-sync] watch failed: ${String(error)}`)
+  }
+}
+
 // Automatic config sync (same script, two extra actions):
 //   autopull at start — restores only when the remote moved and this home has no
 //     local edits since the last sync (the script refuses otherwise, and backs
@@ -1341,7 +1375,10 @@ function runConfigRepoSync(action: 'autopull' | 'autopush') {
   }
 }
 
-void app.whenReady().then(() => runConfigRepoSync('autopull'))
+void app.whenReady().then(() => {
+  runConfigRepoSync('autopull')
+  watchConfigWrites()
+})
 app.on('will-quit', () => runConfigRepoSync('autopush'))
 
 // In-app update channel (GitHub Releases of AI4tools/hermes-project).

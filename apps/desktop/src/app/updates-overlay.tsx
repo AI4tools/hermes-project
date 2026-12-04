@@ -183,6 +183,10 @@ function overlayPhase(apply: UpdateApplyState): 'idle' | 'applying' | 'manual' |
 
 export function UpdatesOverlay() {
   const open = useStore($updateOverlayOpen)
+  const version = useStore($desktopVersion)
+  // 浮层里务必自己显示版本：卡片在无 appUpdate 桥时会退化成说明文字，
+  // 若这里也不显示，用户会觉得"版本号被改没了"。
+  const shown = version?.channelVersion || version?.clientVersion || version?.appVersion || '未知'
 
   // This fork has no upstream channel: the overlay used to be the official
   // "有可用更新 / v0.23.5 已可安装 / 立即更新" dialog, backed by the anonymous
@@ -199,6 +203,9 @@ export function UpdatesOverlay() {
         <DialogDescription>
           本机构建来自 AI4tools/hermes-project，不再查询官方更新通道。换包在退出时完成。
         </DialogDescription>
+        <p className="text-xs text-muted-foreground">
+          当前版本 <span className="tabular-nums">{shown}</span>
+        </p>
         <UpdateChannelCard />
       </DialogContent>
     </Dialog>

@@ -70,7 +70,7 @@ import {
 } from '@/store/session'
 import { $focusedStoredSessionId } from '@/store/session-focus'
 import { $focusedRuntimeId, $focusedSessionState, $sessionTiles, isSessionRemote } from '@/store/session-states'
-import { $statusbarHiddenIds } from '@/store/statusbar-prefs'
+import { $statusbarHiddenIds, $statusbarPinned, toggleStatusbarPinned } from '@/store/statusbar-prefs'
 import { $subagentsBySession, activeSubagentCount, failedSubagentCount } from '@/store/subagents'
 import { $gatewayRestarting } from '@/store/system-actions'
 import {
@@ -115,7 +115,8 @@ function versionItem(
 ): StatusbarItem {
   return {
     className: status.hasUpdate ? 'text-primary hover:text-primary' : undefined,
-    hidden: status.unknown || hidden,
+    // 版本胶囊是唯一的更新入口：状态未知也必须显示（否则用户以为被删了）
+    hidden,
     icon: applying ? <Loader2 className="size-3 animate-spin" /> : <Hash className="size-3" />,
     id: `version-${target}`,
     label: status.label,
@@ -152,6 +153,7 @@ export function useStatusbarItems({
 }: StatusbarItemsOptions) {
   const { t } = useI18n()
   const copy = t.shell.statusbar
+  const statusbarPinned = useStore($statusbarPinned)
   const freeTierCopy = t.freeTier
   const fileMenu = t.fileMenu
   const primaryActiveSessionId = useStore($activeSessionId)
@@ -462,7 +464,7 @@ export function useStatusbarItems({
       sha: updateStatus?.currentSha?.slice(0, 7) ?? null,
       target: 'client',
       updateAvailable: updateStatus?.updateAvailable,
-      version: desktopVersion?.appVersion
+      version: desktopVersion?.channelVersion || desktopVersion?.appVersion
     })
 
     // A Webapp served by Hermes Cloud: Cloud updates it, so there is no version/update pill to open.
@@ -804,6 +806,17 @@ export function useStatusbarItems({
         toggleLabel: copy.toggleTerminal,
         variant: 'action'
       },
+      {
+        // Pin: the bar's own escape-proof latch. While pinned, every other hide
+        // path is a no-op, so nothing can take the bar away mid-task.
+        className: `w-7 justify-center px-0${statusbarPinned ? ' bg-accent/55 text-foreground' : ''}`,
+        icon: <Codicon name="pin" size="0.75rem" />,
+        id: 'pin-statusbar',
+        onSelect: toggleStatusbarPinned,
+        title: statusbarPinned ? copy.unpinStatusbar : copy.pinStatusbar,
+        toggleLabel: copy.toggleStatusbarPinned,
+        variant: 'action'
+      },
       clientVersionItem,
       ...(backendVersionItem ? [backendVersionItem] : [])
     ],
@@ -823,6 +836,7 @@ export function useStatusbarItems({
       currentUsage.compressions,
       gaugeUsage,
       sessionStartedAt,
+      statusbarPinned,
       gatewayState,
       planGauge,
       planUsed,

@@ -1,4 +1,4 @@
-# Build one Hermes desktop release for the AI4tools channel and emit latest.json.
+﻿# Build one Hermes desktop release for the AI4tools channel and emit latest.json.
 #
 # Same steps GitHub Actions will run (scripts/build.mjs -> electron-builder --dir),
 # plus the release manifest the in-app "更新" button reads:
@@ -55,9 +55,10 @@ function Sha256([string]$p) { (Get-FileHash -LiteralPath $p -Algorithm SHA256).H
 
 # 整包：resources/（asar + app.asar.unpacked + stamp）打成 zip。
 # 主进程 bundle 在 unpacked 里，只换 asar 更新不到它，所以应用内更新走这个包。
-$resZip = Join-Path $App "$Outesources-$Version.zip"
+$resZip = Join-Path (Join-Path $App $Out) "resources-$Version.zip"
 if (Test-Path $resZip) { Remove-Item -LiteralPath $resZip -Force }
-& tar.exe -a -c -f $resZip -C (Join-Path $unpacked 'resources') .
+$tarExe = Join-Path (Join-Path $env:SystemRoot 'System32') 'tar.exe'
+& $tarExe -a -c -f $resZip -C (Join-Path $unpacked 'resources') .
 Write-Host "[ai4tools] resources.zip: $([math]::Round((Get-Item $resZip).Length/1MB,1)) MB"
 
 $tag = "v$Version"

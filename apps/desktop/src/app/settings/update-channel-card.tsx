@@ -147,7 +147,16 @@ export function UpdateChannelCard() {
   }, [offer])
 
   if (!available) {
-    return null
+    // 独立窗口（右下角版本浮层）可能没有注入 appUpdate 桥；此时不要整块消失，
+    // 否则用户看到的是"版本号没了"的空面板。
+    return (
+      <SettingsSection icon={Download} title="更新通道（AI4tools 构建版）">
+        <p className="text-xs text-muted-foreground">
+          当前 <span className="tabular-nums">{current || '未知'}</span> · 此窗口未启用更新接口，
+          请在 设置 → 备份与迁移 里检查更新。
+        </p>
+      </SettingsSection>
+    )
   }
 
   return (

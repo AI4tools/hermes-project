@@ -15,7 +15,7 @@
 import { spawn } from 'node:child_process'
 import { ipcMain } from 'electron'
 
-export type ConfigRepoAction = 'status' | 'snapshot' | 'restore'
+export type ConfigRepoAction = 'status' | 'snapshot' | 'restore' | 'sync'
 
 export interface ConfigRepoResult {
   ok: boolean
@@ -39,7 +39,7 @@ export interface RegisterConfigRepoOptions {
   spawnFn?: typeof spawn
 }
 
-function runScript(
+export function runConfigRepoAction(
   action: ConfigRepoAction,
   home: string,
   spawnFn: typeof spawn
@@ -93,7 +93,7 @@ export function registerConfigRepoIpc({ home, spawnFn = spawn }: RegisterConfigR
       return { ok: false, action: 'status', lines: [], exitCode: null, error: 'unknown action' }
     }
 
-    return runScript(action, home, spawnFn)
+    return runConfigRepoAction(action, home, spawnFn)
   }
 
   ipcMain.handle('hermes:config-repo:run', handle)

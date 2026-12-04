@@ -337,7 +337,13 @@ export function stageResources(
             fs.rmSync(pkg, { recursive: true, force: true })
             fs.mkdirSync(pkg, { recursive: true })
             // Windows 自带 bsdtar 支持 zip：tar -xf x.zip -C dir
-            execFileSync('tar.exe', ['-xf', zipPath, '-C', pkg], { windowsHide: true, stdio: 'ignore' })
+            (() => {
+              // PATH may resolve to MSYS/GNU tar (which chokes on F:\ paths);
+              // the Windows bsdtar under System32 is the one that reads zip.
+              const winTar = path.join(process.env.SystemRoot || 'C:\Windows', 'System32', 'tar.exe')
+              const tar = fs.existsSync(winTar) ? winTar : 'tar.exe'
+              execFileSync(tar, ['-xf', zipPath, '-C', pkg], { windowsHide: true, stdio: 'ignore' })
+            })()
             const pending: PendingUpdate = {
               version: request.version,
               sha256: actual,
