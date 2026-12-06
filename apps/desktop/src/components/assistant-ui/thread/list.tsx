@@ -21,6 +21,7 @@ import { useComposerSurfaceId } from '@/app/chat/composer/scope'
 import { usePaneLifecycle, usePaneVisible } from '@/components/pane-shell/pane-visibility'
 import { useI18n } from '@/i18n'
 import { messagePaintWeight } from '@/lib/render-weight'
+import { createSmoothScroll } from './smooth-scroll'
 import { cn } from '@/lib/utils'
 import {
   COMPOSER_CLEARANCE_SLOT,
@@ -1268,7 +1269,12 @@ const ThreadMessageListInner: FC<ThreadMessageListProps> = ({
       void scrollToBottomUnlessSelecting('instant')
     }
 
-    el.addEventListener('wheel', onWheel, { passive: true })
+    // Default-on smooth scrolling: target-based spring inside the owner.
+    // It preventDefaults the wheel, so the viewport only moves by our steps.
+    const smoothScroll = createSmoothScroll(el)
+    el.addEventListener('wheel', smoothScroll.onWheel, { passive: false })
+    el.addEventListener('pointerdown', smoothScroll.cancel, { passive: true })
+    el.addEventListener('keydown', smoothScroll.cancel)
     el.addEventListener('scroll', onScroll, { passive: true })
     el.addEventListener('pointerdown', cancelRestore, { passive: true })
     el.addEventListener('keydown', cancelRestore)
@@ -1279,6 +1285,11 @@ const ThreadMessageListInner: FC<ThreadMessageListProps> = ({
       resizeObserver.disconnect()
       jumpRestoreRef.current = null
       el.removeEventListener('wheel', onWheel)
+      smoothScroll.cancel()
+      smoothScroll.dispose()
+      el.removeEventListener('wheel', smoothScroll.onWheel)
+      el.removeEventListener('pointerdown', smoothScroll.cancel)
+      el.removeEventListener('keydown', smoothScroll.cancel)
       el.removeEventListener('scroll', onScroll)
       el.removeEventListener('pointerdown', cancelRestore)
       el.removeEventListener('keydown', cancelRestore)
