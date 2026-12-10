@@ -1,0 +1,51 @@
+cmake_minimum_required(VERSION 3.20)
+project(hermes_native LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Lean build: no exceptions, no RTTI. This tool only walks directories and
+# counts bytes, so it has no reason to carry unwind tables.
+if (MSVC)
+  add_compile_options(/EHsc- /GR- /O2)
+else()
+  add_compile_options(-fno-exceptions -fno-rtti -O3 -Wall -Wextra)
+  # MinGW needs a static runtime: the exe is spawned by Python from arbitrary
+  # cwds and must not depend on libstdc++-6.dll being on PATH.
+  add_link_options(-static -static-libgcc -static-libstdc++)
+endif()
+
+add_executable(hx
+  src/main.cpp
+  src/scan.cpp
+)
+
+target_include_directories(hx PRIVATE src)
+
+# Pure-C twin of `hx scan`: Win32 directory enumeration carries the attributes,
+# so there is no per-entry stat and no C++ runtime at all.
+add_executable(hxc src/scan_c.c)
+if (MSVC)
+  target_compile_options(hxc PRIVATE /O2)
+else()
+  target_compile_options(hxc PRIVATE -O3 -Wall -Wextra -std=c11)
+  target_link_options(hxc PRIVATE -static)
+endif()
+
+# Native twin of approval_parser_budget._scan_shell (P2): CLI used by the A/B harness.
+add_executable(hxs src/shellscan_main.c src/shell_scan.c)
+if (MSVC)
+  target_compile_options(hxs PRIVATE /O2)
+else()
+  target_compile_options(hxs PRIVATE -O2 -Wall -Wextra -std=c11)
+  target_link_options(hxs PRIVATE -static)
+endif()
+
+# Shared twin for in-process ctypes calls (P2 wiring); exported via --export-all-symbols.
+add_library(hxsh SHARED src/shell_scan.c)
+if (MSVC)
+  target_compile_options(hxsh PRIVATE /O2)
+else()
+  target_compile_options(hxsh PRIVATE -O2 -Wall -Wextra -std=c11)
+  target_link_options(hxsh PRIVATE -static -static-libgcc -Wl,--export-all-symbols)
+endif()
