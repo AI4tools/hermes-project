@@ -35,6 +35,12 @@ MAX_SCAN_UNITS, SCAN_UNITS_PER_CHAR = 4_000_000, 16
 _active: contextvars.ContextVar[_Budget | None] = contextvars.ContextVar("approval_parser_budget", default=None)
 
 
+try:  # optional native twin; absent binary or env flag keeps the Python path
+    from tools import approval_native_scan as _native_scan
+except Exception:  # pragma: no cover - import must never break detection
+    _native_scan = None
+
+
 class ParserBudgetExceeded(Exception):
     """One detection call spent more than its scanner budget."""
 
@@ -219,6 +225,20 @@ def substitution_depth(command: str) -> int:
     return deepest
 
 
+def _native_steps(text, start, end, **kwargs):
+    """Replay the native step stream under the same budget arithmetic as the Python loop."""
+    budget = active()
+    for kind, i, j, quote, charge_units in _native_scan.scan_fast(text, start, end, **kwargs):
+        if budget is not None:
+            budget.spend(1)
+        if charge_units:
+            if budget is not None:
+                budget.spend(charge_units)
+            else:
+                charge(charge_units)
+        yield (kind, i, None if j < 0 else j, quote)
+
+
 def _scan_shell(text: str, start: int = 0, end: int | None = None, *, subst: str = "",
                 brace: bool = False, stop_unterminated: bool = False, naive_backtick: bool = False,
                 comments: bool = False):
@@ -234,6 +254,12 @@ def _scan_shell(text: str, start: int = 0, end: int | None = None, *, subst: str
     *stop_unterminated*, which yields ``("subst", i, None, quote)`` and ends the scan (the caller
     descends to *end* itself). *naive_backtick* closes a backtick at the next backtick even if
     escaped (the quoted-prose masker's historical behavior)."""
+    if _native_scan is not None and _native_scan.enabled():
+        yield from _native_steps(text, start, end, subst=subst, brace=brace,
+                                 stop_unterminated=stop_unterminated,
+                                 naive_backtick=naive_backtick, comments=comments)
+        return
+
     n = len(text) if end is None else end
     quote: str | None = None
     i = start
