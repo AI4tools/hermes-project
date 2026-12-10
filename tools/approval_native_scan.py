@@ -76,6 +76,17 @@ def _load():
         except OSError:
             continue
         lib.hx_scan_cp.restype = ctypes.c_int
+        lib.hx_command_starts.restype = ctypes.c_int
+        lib.hx_command_starts.argtypes = [
+            ctypes.POINTER(ctypes.c_uint32), ctypes.c_int, ctypes.c_int,
+            ctypes.POINTER(ctypes.c_int), ctypes.c_int,
+            ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int),
+        ]
+        lib.hx_read_word.restype = ctypes.c_int
+        lib.hx_read_word.argtypes = [
+            ctypes.POINTER(ctypes.c_uint32), ctypes.c_int, ctypes.c_int,
+            ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int),
+        ]
         lib.hx_scan_cp.argtypes = [
             ctypes.POINTER(ctypes.c_uint32), ctypes.c_int, ctypes.POINTER(_Flags),
             ctypes.c_int, ctypes.POINTER(_Step), ctypes.c_int,
@@ -91,11 +102,21 @@ def enabled() -> bool:
     return os.environ.get("HERMES_APPROVAL_NATIVE", "0") == "1" and _load() is not None
 
 
+_cache_text = None
+_cache_arr = None
+
+
 def _code_points(text: str) -> array.array:
+    """UTF-32 view of *text*, cached by identity: callers pass the same str object
+    repeatedly (word after word), and re-encoding per word made the port O(n^2)."""
+    global _cache_text, _cache_arr
+    if text is _cache_text:
+        return _cache_arr
     cps = array.array("I")
     cps.frombytes(text.encode("utf-32-le"))
     if sys.byteorder == "big":  # pragma: no cover - Windows/x86 only in practice
         cps.byteswap()
+    _cache_text, _cache_arr = text, cps
     return cps
 
 
@@ -150,6 +171,46 @@ def scan_budgeted(text: str, start: int = 0, end: int | None = None, *, subst: s
     steps = tuple((KINDS[kind], i, j, None if quote == 0 else chr(quote), charge)
                   for kind, i, j, quote, charge in struct.iter_unpack(_STEP_FMT, blob))
     return steps, bool(exceeded.value), int(remaining.value)
+
+
+def command_starts(text: str, budget: int = -1):
+    """_(iter_shell_command_starts) scanning half: raw start offsets (code points)."""
+    lib = _load()
+    if lib is None:
+        raise RuntimeError("native scanner library not available")
+    cps = _code_points(text)
+    n = len(cps)
+    cap = max(32, n + 8)
+    buf = (ctypes.c_int * cap)()
+    needed = ctypes.c_int(0)
+    exceeded = ctypes.c_int(0)
+    remaining = ctypes.c_int(0)
+    ptr = ctypes.cast(cps.buffer_info()[0], ctypes.POINTER(ctypes.c_uint32))
+    got = lib.hx_command_starts(ptr, n, budget, buf, cap,
+                                ctypes.byref(needed), ctypes.byref(exceeded), ctypes.byref(remaining))
+    if got < 0:
+        cap = max(needed.value + 8, 32)
+        buf = (ctypes.c_int * cap)()
+        got = lib.hx_command_starts(ptr, n, budget, buf, cap,
+                                    ctypes.byref(needed), ctypes.byref(exceeded), ctypes.byref(remaining))
+        if got < 0:
+            raise RuntimeError("native command_starts overflow")
+    return [buf[k] for k in range(got)], bool(exceeded.value), int(remaining.value)
+
+
+def read_word(text: str, pos: int):
+    """(start, end) of the raw shell word at *pos*, in code points."""
+    lib = _load()
+    if lib is None:
+        raise RuntimeError("native scanner library not available")
+    cps = _code_points(text)
+    n = len(cps)
+    start = ctypes.c_int(0)
+    end = ctypes.c_int(0)
+    ptr = ctypes.cast(cps.buffer_info()[0], ctypes.POINTER(ctypes.c_uint32))
+    if lib.hx_read_word(ptr, n, pos, ctypes.byref(start), ctypes.byref(end)) < 0:
+        raise RuntimeError("native read_word failed")
+    return int(start.value), int(end.value)
 
 
 def scan(text: str, start: int = 0, end: int | None = None, **kwargs):

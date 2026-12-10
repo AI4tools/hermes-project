@@ -18,6 +18,11 @@ from agent.file_safety import SHELL_RC_FILES
 from tools import approval_parser_budget as _parser_budget
 from tools.approval_parser_budget import _scan_backtick_end, _scan_dollar_paren_end, _scan_shell
 from tools.approval_ansi_c import _is_shell_comment_start, expand_ansi_c_quotes
+
+try:  # optional native scanning half (offsets only; decisions stay Python)
+    from tools import approval_native_scan as _native_word_scan
+except Exception:  # pragma: no cover
+    _native_word_scan = None
 from tools.approval_git_options import _GIT, _GIT_PUSH, _GIT_PUSH_ARGS, _join_escaped_word_chars
 from tools.approval_config_set import _HERMES_CONFIG_SET_APPROVAL_POLICY
 from tools.approval_env_split import _env_split_payload
@@ -1334,6 +1339,10 @@ def _skip_shell_whitespace(command: str, pos: int) -> int:
 
 def _read_shell_word(command: str, pos: int) -> tuple[int, int, str]:
     """Read one shell word without executing expansions."""
+    if _native_word_scan is not None and _native_word_scan.enabled():
+        start, end = _native_word_scan.read_word(command, pos)
+        _parser_budget.charge(max(0, end - start))
+        return (start, end, command[start:end])
     start = end = _skip_shell_whitespace(command, pos)
     for kind, i, j, quote in _scan_shell(command, start, subst="u", brace=True):
         if kind == "char" and quote is None and (command[i].isspace() or command[i] in ";&|<>()"):
@@ -1416,6 +1425,26 @@ def _deobfuscate_shell_word(word: str) -> str:
 
 
 def _iter_shell_command_starts(command: str):
+    if _native_word_scan is not None and _native_word_scan.enabled():
+        raw, _exceeded, _remaining = _native_word_scan.command_starts(command)
+        seen = set()
+        run_from = run_to = -1
+        idx = 0
+        while idx < len(raw):
+            start = raw[idx]
+            idx += 1
+            if not run_from <= start <= run_to:
+                run_from, run_to = start, _skip_shell_whitespace(command, start)
+            start = run_to
+            if start >= len(command) or start in seen or _is_shell_comment_start(command, start):
+                continue
+            seen.add(start)
+            yield start
+            _, end, word = _read_shell_word(command, start)
+            if word in _SHELL_COMMAND_TRANSITIONS:
+                raw.append(end)
+        return
+
     starts = [0]
 
     def scan(start: int, end: int) -> None:
