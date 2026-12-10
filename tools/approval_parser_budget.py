@@ -226,17 +226,16 @@ def substitution_depth(command: str) -> int:
 
 
 def _native_steps(text, start, end, **kwargs):
-    """Replay the native step stream under the same budget arithmetic as the Python loop."""
+    """Native step stream with the Python budget replayed at the same abort point."""
     budget = active()
-    for kind, i, j, quote, charge_units in _native_scan.scan_fast(text, start, end, **kwargs):
-        if budget is not None:
-            budget.spend(1)
-        if charge_units:
-            if budget is not None:
-                budget.spend(charge_units)
-            else:
-                charge(charge_units)
+    steps, exceeded, remaining = _native_scan.scan_budgeted(
+        text, start, end, budget=-1 if budget is None else budget.remaining, **kwargs)
+    for kind, i, j, quote, _charge in steps:
         yield (kind, i, None if j < 0 else j, quote)
+    if budget is not None:
+        budget.remaining = remaining
+        if exceeded:
+            raise ParserBudgetExceeded
 
 
 def _scan_shell(text: str, start: int = 0, end: int | None = None, *, subst: str = "",

@@ -1,42 +1,38 @@
 """ctypes bridge to the native ``_scan_shell`` twin (``hxsh``).
 
-Off by default: the caller must set ``HERMES_APPROVAL_NATIVE=1`` *and* point
-``HERMES_APPROVAL_NATIVE_LIB`` at the shared library (or rely on the default
-build path below). Everything degrades to the Python scanner when either is
-missing, so a shipped tree without the binary behaves exactly as before.
+Off by default: ``HERMES_APPROVAL_NATIVE=1`` plus a reachable library (via
+``HERMES_APPROVAL_NATIVE_LIB`` or the default build path) is required. Anything
+missing degrades to the Python scanner, so a tree without the binary behaves
+exactly as before.
 
-Budget accounting is replayed in Python (one unit per step, plus the charge the
-Python scanner would apply for a backtick span), because the native scanner runs
-the whole string in one call. Two known approximations, both only reachable on
-inputs that exhaust the parser budget:
-  * ``$( ... )`` bodies are charged as one span instead of per inner step;
-  * ``memo`` cache hits inside the recursion are not charged.
-Neither changes a verdict; both change *when* ParserBudgetExceeded is raised.
+Two properties the C side must keep, both learned the hard way (45 test failures):
+
+* **Code-point indexing** — Python indexes ``str`` by character, so the scanner
+  receives U+... code points (``utf-32-le``) and returns code-point offsets. Byte
+  offsets shift every index on hidden/bidi characters and break the obfuscation
+  rules.
+* **Budget** — the Python loop spends a unit per lexed step and raises at the
+  first step it cannot afford; that bound is what keeps hostile input linear.
+  The native call takes the remaining budget and reports where it ran out.
 """
 
 from __future__ import annotations
 
+import array
 import ctypes
 import os
 import struct
+import sys
 
 KINDS = ("char", "esc", "quote", "subst", "comment")
+_STEP_FMT = "<iiiii"  # kind, i, j, quote, charge
+_STEP_SIZE = struct.calcsize(_STEP_FMT)
 
 DEFAULT_LIBS = (
     "F:/Project/AI/hermes-native/build/libhxsh.dll",
     os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                  "native", "libhxsh.dll"),
 )
-
-
-class _Step(ctypes.Structure):
-    _fields_ = [
-        ("kind", ctypes.c_int),
-        ("i", ctypes.c_int),
-        ("j", ctypes.c_int),
-        ("quote", ctypes.c_char),
-        ("charge", ctypes.c_int),
-    ]
 
 
 class _Flags(ctypes.Structure):
@@ -52,8 +48,19 @@ class _Flags(ctypes.Structure):
     ]
 
 
+class _Step(ctypes.Structure):
+    _fields_ = [
+        ("kind", ctypes.c_int),
+        ("i", ctypes.c_int),
+        ("j", ctypes.c_int),
+        ("quote", ctypes.c_int),
+        ("charge", ctypes.c_int),
+    ]
+
+
 _lib = None
 _loaded = False
+_buf = None
 
 
 def _load():
@@ -61,18 +68,19 @@ def _load():
     if _loaded:
         return _lib
     _loaded = True
-    candidates = [os.environ.get("HERMES_APPROVAL_NATIVE_LIB")] + list(DEFAULT_LIBS)
-    for path in candidates:
+    for path in (os.environ.get("HERMES_APPROVAL_NATIVE_LIB"),) + DEFAULT_LIBS:
         if not path or not os.path.exists(path):
             continue
         try:
             lib = ctypes.CDLL(path)
         except OSError:
             continue
-        lib.hx_shell_scan.restype = ctypes.c_int
-        lib.hx_shell_scan.argtypes = [
-            ctypes.c_char_p, ctypes.c_int, ctypes.POINTER(_Flags),
-            ctypes.POINTER(_Step), ctypes.c_int, ctypes.POINTER(ctypes.c_int),
+        lib.hx_scan_cp.restype = ctypes.c_int
+        lib.hx_scan_cp.argtypes = [
+            ctypes.POINTER(ctypes.c_uint32), ctypes.c_int, ctypes.POINTER(_Flags),
+            ctypes.c_int, ctypes.POINTER(_Step), ctypes.c_int,
+            ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int),
+            ctypes.POINTER(ctypes.c_int),
         ]
         _lib = lib
         break
@@ -83,101 +91,34 @@ def enabled() -> bool:
     return os.environ.get("HERMES_APPROVAL_NATIVE", "0") == "1" and _load() is not None
 
 
-def scan(text: str, start: int = 0, end: int | None = None, *, subst: str = "",
-         brace: bool = False, stop_unterminated: bool = False,
-         naive_backtick: bool = False, comments: bool = False) -> list[tuple[str, int, int, str | None]]:
-    """Same contract as ``_scan_shell``, materialized: [(kind, i, j, quote), ...]."""
-    lib = _load()
-    if lib is None:
-        raise RuntimeError("native scanner library not available")
-
-    raw = text.encode("utf-8")
-    n = len(raw)
-    flags = _Flags(
-        start=start,
-        end=n if end is None else len(text[:end].encode("utf-8")),
-        subst_u=1 if "u" in subst else 0,
-        subst_q=1 if "q" in subst else 0,
-        brace=1 if brace else 0,
-        comments=1 if comments else 0,
-        stop_unterminated=1 if stop_unterminated else 0,
-        naive_backtick=1 if naive_backtick else 0,
-    )
-
-    cap = max(64, n * 2)
-    steps = (_Step * cap)()
-    needed = ctypes.c_int(0)
-    got = lib.hx_shell_scan(raw, n, ctypes.byref(flags), steps, cap, ctypes.byref(needed))
-    if got < 0:
-        cap = max(needed.value, 64)
-        steps = (_Step * cap)()
-        got = lib.hx_shell_scan(raw, n, ctypes.byref(flags), steps, cap, ctypes.byref(needed))
-        if got < 0:
-            raise RuntimeError("native scanner overflow")
-
-    out = []
-    for k in range(got):
-        s = steps[k]
-        quote = None if s.quote in (b"\x00", b"") else s.quote.decode("ascii")
-        out.append((KINDS[s.kind], s.i, s.j, quote))
-    return out
+def _code_points(text: str) -> array.array:
+    cps = array.array("I")
+    cps.frombytes(text.encode("utf-32-le"))
+    if sys.byteorder == "big":  # pragma: no cover - Windows/x86 only in practice
+        cps.byteswap()
+    return cps
 
 
-def scan_charged(text: str, start: int = 0, end: int | None = None, **kwargs):
-    """Like :func:`scan` but also returns the per-step charge the C side recorded."""
-    lib = _load()
-    if lib is None:
-        raise RuntimeError("native scanner library not available")
-    raw = text.encode("utf-8")
-    n = len(raw)
-    flags = _Flags(
-        start=start,
-        end=n if end is None else len(text[:end].encode("utf-8")),
-        subst_u=1 if "u" in kwargs.get("subst", "") else 0,
-        subst_q=1 if "q" in kwargs.get("subst", "") else 0,
-        brace=1 if kwargs.get("brace") else 0,
-        comments=1 if kwargs.get("comments") else 0,
-        stop_unterminated=1 if kwargs.get("stop_unterminated") else 0,
-        naive_backtick=1 if kwargs.get("naive_backtick") else 0,
-    )
-    cap = max(64, n * 2)
-    steps = (_Step * cap)()
-    needed = ctypes.c_int(0)
-    got = lib.hx_shell_scan(raw, n, ctypes.byref(flags), steps, cap, ctypes.byref(needed))
-    if got < 0:
-        cap = max(needed.value, 64)
-        steps = (_Step * cap)()
-        got = lib.hx_shell_scan(raw, n, ctypes.byref(flags), steps, cap, ctypes.byref(needed))
-        if got < 0:
-            raise RuntimeError("native scanner overflow")
-    return [(KINDS[steps[k].kind], steps[k].i, steps[k].j,
-             None if steps[k].quote in (b"\x00", b"") else steps[k].quote.decode("ascii"),
-             steps[k].charge) for k in range(got)]
+def scan_budgeted(text: str, start: int = 0, end: int | None = None, *, subst: str = "",
+                  brace: bool = False, stop_unterminated: bool = False,
+                  naive_backtick: bool = False, comments: bool = False,
+                  budget: int = -1):
+    """Run the native scanner; returns ``(steps, exceeded, remaining)``.
 
-_STEP_FMT = "<iiiB3xi"  # kind, i, j, quote, pad, charge == sizeof(hx_step)
-_STEP_SIZE = struct.calcsize(_STEP_FMT)
-_buf = None
-
-
-def scan_fast(text: str, start: int = 0, end: int | None = None, *, subst: str = "",
-              brace: bool = False, stop_unterminated: bool = False,
-              naive_backtick: bool = False, comments: bool = False):
-    """Same stream as :func:`scan`, unpacked in bulk.
-
-    Field-by-field ctypes access costs ~1 us per field, which dominates at ~900
-    steps per command; one ``string_at`` + ``struct.iter_unpack`` is an order of
-    magnitude cheaper.
+    ``steps`` are ``(kind, i, j, quote, charge)`` with code-point offsets; ``j``
+    is -1 for an unterminated substitution. ``exceeded`` mirrors the point where
+    the Python loop would have raised ``ParserBudgetExceeded``.
     """
     global _buf
     lib = _load()
     if lib is None:
         raise RuntimeError("native scanner library not available")
 
-    raw = text.encode("utf-8")
-    n = len(raw)
+    cps = _code_points(text)
+    n = len(cps)
     flags = _Flags(
         start=start,
-        end=n if end is None else len(text[:end].encode("utf-8")),
+        end=n if end is None else end,
         subst_u=1 if "u" in subst else 0,
         subst_q=1 if "q" in subst else 0,
         brace=1 if brace else 0,
@@ -186,19 +127,32 @@ def scan_fast(text: str, start: int = 0, end: int | None = None, *, subst: str =
         naive_backtick=1 if naive_backtick else 0,
     )
 
-    cap = max(64, n * 2 + 8)
+    cap = max(64, n + 8)
     if _buf is None or len(_buf) < cap:
         _buf = (_Step * cap)()
     needed = ctypes.c_int(0)
-    got = lib.hx_shell_scan(raw, n, ctypes.byref(flags), _buf, cap, ctypes.byref(needed))
+    exceeded = ctypes.c_int(0)
+    remaining = ctypes.c_int(0)
+    ptr = ctypes.cast(cps.buffer_info()[0], ctypes.POINTER(ctypes.c_uint32))
+    got = lib.hx_scan_cp(ptr, n, ctypes.byref(flags), budget, _buf, cap,
+                         ctypes.byref(needed), ctypes.byref(exceeded), ctypes.byref(remaining))
     if got < 0:
         cap = max(needed.value + 8, 64)
         _buf = (_Step * cap)()
-        got = lib.hx_shell_scan(raw, n, ctypes.byref(flags), _buf, cap, ctypes.byref(needed))
+        got = lib.hx_scan_cp(ptr, n, ctypes.byref(flags), budget, _buf, cap,
+                             ctypes.byref(needed), ctypes.byref(exceeded), ctypes.byref(remaining))
         if got < 0:
             raise RuntimeError("native scanner overflow")
+
     if got == 0:
-        return ()
+        return (), bool(exceeded.value), int(remaining.value)
     blob = ctypes.string_at(ctypes.byref(_buf), got * _STEP_SIZE)
-    return tuple((KINDS[kind], i, j, None if quote == 0 else chr(quote), charge)
-                 for kind, i, j, quote, charge in struct.iter_unpack(_STEP_FMT, blob))
+    steps = tuple((KINDS[kind], i, j, None if quote == 0 else chr(quote), charge)
+                  for kind, i, j, quote, charge in struct.iter_unpack(_STEP_FMT, blob))
+    return steps, bool(exceeded.value), int(remaining.value)
+
+
+def scan(text: str, start: int = 0, end: int | None = None, **kwargs):
+    """Convenience: the step list only (unbudgeted)."""
+    steps, _exceeded, _remaining = scan_budgeted(text, start, end, **kwargs)
+    return steps
