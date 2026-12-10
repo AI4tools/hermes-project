@@ -170,7 +170,8 @@ def _rewrite_resolved_hermes_home(command: str) -> str:
     try:
         from hermes_constants import get_hermes_home
         home = get_hermes_home().expanduser()
-        paths = _home_spellings([str(home), str(home.resolve(strict=False))], command)
+        # Path.resolve() is a realpath syscall per command; the home does not move mid-session.
+        paths = _home_spellings([str(home), _cached_realpath(str(home))], command)
     except Exception:
         return command
     command = _fold_home_prefixes(command, paths, "~/.hermes")
