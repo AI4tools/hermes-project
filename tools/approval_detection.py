@@ -7,6 +7,7 @@ prompting live here.
 import bisect
 import fnmatch
 import functools
+from tools.approval_realpath_cache import cached_realpath as _cached_realpath
 import os
 import re
 import shlex
@@ -1729,11 +1730,11 @@ def _is_verification_artifact_cleanup(command: str) -> bool:
     if len(argv) != 3 or argv[0] != "rm" or argv[1] != "-f":
         return False
     operand = argv[2]
-    temp_dir = os.path.realpath(tempfile.gettempdir())
+    temp_dir = _cached_realpath(tempfile.gettempdir())
     basename = os.path.basename(operand)
     return (
         operand == os.path.join(temp_dir, basename)
-        and os.path.dirname(os.path.realpath(operand)) == temp_dir
+        and os.path.dirname(_cached_realpath(operand)) == temp_dir
         and re.fullmatch(r"hermes-(?:verify|ad-hoc)-[A-Za-z0-9_.-]+", basename) is not None
     )
 

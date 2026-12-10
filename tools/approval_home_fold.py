@@ -7,6 +7,7 @@ rewritten into those forms first.
 """
 
 import functools
+from tools.approval_realpath_cache import cached_realpath as _cached_realpath
 import os
 import re
 
@@ -155,7 +156,7 @@ def _rewrite_resolved_user_home(command: str) -> str:
     try:
         # expanduser, realpath, and an explicit HOME — Windows expanduser uses USERPROFILE, not HOME.
         home = os.path.expanduser("~")
-        paths = [home, os.path.realpath(home), os.environ.get("HOME", "")]
+        paths = [home, _cached_realpath(home), os.environ.get("HOME", "")]
         paths += [spelling for path in list(paths) if path for spelling in _msys_drive_spellings(path)]
     except Exception:
         return command
