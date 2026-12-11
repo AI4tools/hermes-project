@@ -21,7 +21,7 @@ static pcre2_code *g_ansi;
 static pcre2_code *g_ifs;
 static pcre2_match_data *g_md;
 
-static pcre2_code *compile(const char *pattern) {
+pcre2_code *hx_compile_regex(const char *pattern) {
   int errcode = 0;
   PCRE2_SIZE erroffset = 0;
   pcre2_code *code = pcre2_compile((PCRE2_SPTR)pattern, PCRE2_ZERO_TERMINATED,
@@ -36,7 +36,7 @@ static pcre2_code *compile(const char *pattern) {
 }
 
 // Replace every match of *code* in *in* with *rep* (a plain string).
-static char *replace_all(pcre2_code *code, const char *in, const char *rep) {
+char *hx_replace_all(pcre2_code *code, const char *in, const char *rep) {
   size_t inlen = strlen(in);
   size_t replen = strlen(rep);
   size_t cap = inlen + 32;
@@ -73,7 +73,7 @@ static char *replace_all(pcre2_code *code, const char *in, const char *rep) {
 }
 
 // re.sub(r'\\\r?\n', '')
-static char *collapse_continuations(const char *in) {
+char *hx_collapse_continuations(const char *in) {
   size_t n = strlen(in);
   char *out = (char *)malloc(n + 1);
   size_t w = 0;
@@ -89,7 +89,7 @@ static char *collapse_continuations(const char *in) {
 }
 
 // re.sub(r'\\([^\n])', r'\1')
-static char *strip_backslash_escapes(const char *in) {
+char *hx_strip_backslash_escapes(const char *in) {
   size_t n = strlen(in);
   char *out = (char *)malloc(n + 1);
   size_t w = 0;
@@ -105,7 +105,7 @@ static char *strip_backslash_escapes(const char *in) {
 }
 
 // re.sub(r"''|\"\"", '')
-static char *strip_empty_quotes(const char *in) {
+char *hx_strip_empty_quotes(const char *in) {
   size_t n = strlen(in);
   char *out = (char *)malloc(n + 1);
   size_t w = 0;
@@ -117,26 +117,36 @@ static char *strip_empty_quotes(const char *in) {
   return out;
 }
 
-static char *normalize_tail(const char *in) {
-  char *a = replace_all(g_ansi, in, "");
-  char *b = collapse_continuations(a);
+char *hx_normalize_tail(const char *in) {
+  char *a = hx_replace_all(g_ansi, in, "");
+  char *b = hx_collapse_continuations(a);
   free(a);
-  char *c = strip_backslash_escapes(b);
+  char *c = hx_strip_backslash_escapes(b);
   free(b);
-  char *d = strip_empty_quotes(c);
+  char *d = hx_strip_empty_quotes(c);
   free(c);
-  char *e = replace_all(g_ifs, d, " ");
+  char *e = hx_replace_all(g_ifs, d, " ");
   free(d);
   return e;
 }
 
+pcre2_code *hx_ansi_code(void) { return g_ansi; }
+pcre2_code *hx_ifs_code(void) { return g_ifs; }
+
+void hx_tail_init(const char *ansi_pattern, const char *ifs_pattern) {
+  g_ansi = hx_compile_regex(ansi_pattern);
+  g_ifs = hx_compile_regex(ifs_pattern);
+  g_md = pcre2_match_data_create_from_pattern(g_ansi, NULL);
+}
+
+#ifndef HX_NO_TAIL_MAIN
 int main(int argc, char **argv) {
   if (argc < 3) {
     fprintf(stderr, "usage: normalize_tail <ansi-regex> <ifs-regex> CORPUS\n");
     return 2;
   }
-  g_ansi = compile(argv[1]);
-  g_ifs = compile(argv[2]);
+  g_ansi = hx_compile_regex(argv[1]);
+  g_ifs = hx_compile_regex(argv[2]);
   g_md = pcre2_match_data_create_from_pattern(g_ansi, NULL);
 
   FILE *f = fopen(argv[3], "rb");
@@ -161,7 +171,7 @@ int main(int argc, char **argv) {
       char *tmp = (char *)malloc(len + 1);
       memcpy(tmp, line, len);
       tmp[len] = 0;
-      char *out = normalize_tail(tmp);
+      char *out = hx_normalize_tail(tmp);
       printf("%s\n", out);
       free(out);
       free(tmp);
@@ -172,3 +182,5 @@ int main(int argc, char **argv) {
   free(blob);
   return 0;
 }
+
+#endif  // HX_NO_TAIL_MAIN

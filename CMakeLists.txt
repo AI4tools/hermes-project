@@ -94,3 +94,14 @@ if (NOT MSVC)
   target_compile_options(fold_home PRIVATE -O2 -Wall -Wextra -Wno-unused-parameter)
   target_link_options(fold_home PRIVATE -static -static-libgcc)
 endif()
+
+# P4.1: full normalization pipeline (assembly of the eight verified steps).
+add_executable(hx_normalize src/normalize_main.c src/normalize.c src/normalize_tail.c
+  src/expand_ansi_c.c src/fold_home.c third_party/utf8proc-2.9.0/utf8proc.c)
+target_include_directories(hx_normalize PRIVATE src ${PCRE2_DIR} third_party/utf8proc-2.9.0)
+target_compile_definitions(hx_normalize PRIVATE UTF8PROC_STATIC HX_NO_TAIL_MAIN)
+target_link_libraries(hx_normalize PRIVATE ${PCRE2_DIR}/libpcre2-8.a)
+if (NOT MSVC)
+  target_compile_options(hx_normalize PRIVATE -O2 -Wno-unused-parameter)
+  target_link_options(hx_normalize PRIVATE -static -static-libgcc)
+endif()
