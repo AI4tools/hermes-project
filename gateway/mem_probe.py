@@ -30,6 +30,7 @@ def enabled() -> bool:
 
 
 _timer = None
+_seen_modules: set[str] = set()
 
 
 def start() -> None:
@@ -110,6 +111,16 @@ def snapshot(label: str = "", top: int = 25) -> dict:
         info["top_allocations"] = sites
 
     info["caches"] = _cache_counts()
+
+    # Names of modules that appeared since the previous snapshot: repeated imports
+    # show up here directly, instead of only as a rising sys.modules count.
+    global _seen_modules
+    current = set(sys.modules)
+    new = sorted(current - _seen_modules) if _seen_modules else []
+    _seen_modules = current
+    info["new_modules"] = new[:60]
+    info["new_modules_total"] = len(new)
+
     return info
 
 
