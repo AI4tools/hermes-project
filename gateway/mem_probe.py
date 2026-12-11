@@ -1,0 +1,125 @@
+"""In-process memory attribution for the gateway (opt-in, read-only).
+
+The stage-0 measurement showed module imports account for only ~120 MiB of the
+619 MiB the gateway holds, so the remainder is runtime state that cannot be seen
+from outside the process. This module dumps what only the process itself knows:
+
+  * RSS / peak RSS and gc object counts by type (top N);
+  * tracemalloc's top allocation sites (when tracing is enabled);
+  * counts of the caches that grow with conversation history.
+
+Enable with ``HERMES_MEM_PROBE=1`` (it starts tracemalloc at import, which costs
+some CPU) and ``HERMES_MEM_PROBE_PATH`` to choose the output file. With the flag
+unset nothing here runs and importing the module is free.
+"""
+
+from __future__ import annotations
+
+import gc
+import os
+import sys
+import time
+import tracemalloc
+from collections import Counter
+
+_ENABLED = os.environ.get("HERMES_MEM_PROBE") == "1"
+
+
+def enabled() -> bool:
+    return _ENABLED
+
+
+def start() -> None:
+    """Begin tracing if the probe is enabled (idempotent)."""
+    if not _ENABLED:
+        return
+    if not tracemalloc.is_tracing():
+        tracemalloc.start(25)
+
+
+def _rss_bytes() -> int:
+    try:
+        import psutil
+
+        return psutil.Process().memory_info().rss
+    except Exception:
+        return 0
+
+
+def snapshot(label: str = "", top: int = 25) -> dict:
+    """Collect one snapshot; safe to call whether or not tracing started."""
+    info: dict = {
+        "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "label": label,
+        "rss_mib": round(_rss_bytes() / 1048576, 1),
+        "gc_objects": len(gc.get_objects()),
+        "threads": _thread_count(),
+    }
+
+    counts = Counter(type(obj).__name__ for obj in gc.get_objects())
+    info["object_types_top"] = counts.most_common(top)
+
+    if tracemalloc.is_tracing():
+        current, peak = tracemalloc.get_traced_memory()
+        info["tracemalloc_current_mib"] = round(current / 1048576, 1)
+        info["tracemalloc_peak_mib"] = round(peak / 1048576, 1)
+        sites = []
+        for stat in tracemalloc.take_snapshot().statistics("lineno")[:top]:
+            sites.append({
+                "file": str(stat.traceback[0].filename),
+                "line": stat.traceback[0].lineno,
+                "size_mib": round(stat.size / 1048576, 2),
+                "count": stat.count,
+            })
+        info["top_allocations"] = sites
+
+    info["caches"] = _cache_counts()
+    return info
+
+
+def _thread_count() -> int:
+    try:
+        import threading
+
+        return threading.active_count()
+    except Exception:
+        return -1
+
+
+def _cache_counts() -> dict:
+    """Best-effort counts for what grows with runtime history."""
+    out: dict = {"sys_modules": len(sys.modules)}
+    try:
+        from tools.approval_realpath_cache import cached_realpath
+
+        info = cached_realpath.cache_info()
+        out["realpath_cache"] = {"currsize": info.currsize, "maxsize": info.maxsize}
+        overlap = bool({k for k in out} & set())
+        del overlap
+    except Exception:
+        pass
+    try:
+        import linecache
+
+        out["linecache_entries"] = len(linecache.cache)
+    except Exception:
+        pass
+    return out
+
+
+def write(path: str | None = None, label: str = "") -> str:
+    """Append one snapshot as JSON to *path* (default from the env), return it."""
+    import json
+
+    path = path or os.environ.get("HERMES_MEM_PROBE_PATH", "mem-probe.jsonl")
+    data = snapshot(label)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(data, ensure_ascii=False) + "\n")
+    return path
+
+
+if __name__ == "__main__":
+    start()
+    print(write(label="standalone"))
+    print(f"rss_mib={snapshot()['rss_mib']} tracing={tracemalloc.is_tracing()} pid={os.getpid()}")
+    sys.exit(0)
