@@ -42,6 +42,7 @@ import { isTransparentWindow } from './lib/transparent-windows'
 import { startUiPreferencesSync } from './lib/ui-preferences/sync'
 import { installBrowserTabTitle } from './store/browser-tab-title'
 import { ThemeProvider } from './themes/context'
+import { startRendererMemProbe } from './app/mem-report'
 
 installClipboardShim()
 // Chromium serializes selection copies (Cmd+C, right-click Copy) with the
@@ -127,3 +128,6 @@ if (winParam === 'overlay') {
     </StrictMode>
   )
 }
+
+// Opt-in renderer memory probe (HERMES_RENDERER_MEM_PROBE=1); no-op otherwise.
+startRendererMemProbe()
