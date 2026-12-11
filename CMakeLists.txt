@@ -78,3 +78,11 @@ if (NOT MSVC)
   target_compile_options(normalize_tail PRIVATE -O2 -Wall -Wextra -Wno-unused-parameter)
   target_link_options(normalize_tail PRIVATE -static -static-libgcc)
 endif()
+
+# P4.1: $'...' expansion (ANSI-C quoting) in C.
+add_executable(expand_ansi_c src/expand_ansi_c_main.c src/expand_ansi_c.c)
+target_include_directories(expand_ansi_c PRIVATE src)
+if (NOT MSVC)
+  target_compile_options(expand_ansi_c PRIVATE -O2 -Wall -Wextra -Wno-unused-parameter)
+  target_link_options(expand_ansi_c PRIVATE -static -static-libgcc)
+endif()
