@@ -80,8 +80,20 @@ def snapshot(label: str = "", top: int = 25) -> dict:
         "threads": _thread_count(),
     }
 
-    counts = Counter(type(obj).__name__ for obj in gc.get_objects())
+    objects = gc.get_objects()
+    counts = Counter(type(obj).__name__ for obj in objects)
     info["object_types_top"] = counts.most_common(top)
+
+    # Which module's functions are piling up: repeated imports create fresh
+    # function objects, so grouping them by __module__ names the culprit.
+    import types as _types
+
+    fn_modules = Counter(
+        getattr(obj, "__module__", None) or "<none>"
+        for obj in objects
+        if isinstance(obj, _types.FunctionType)
+    )
+    info["function_modules_top"] = fn_modules.most_common(10)
 
     if tracemalloc.is_tracing():
         current, peak = tracemalloc.get_traced_memory()
