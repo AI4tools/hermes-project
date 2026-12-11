@@ -777,6 +777,10 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
   // when the FindBar unmounts.
   findInPage: (query, options) => ipcRenderer.invoke('hermes:find-in-page', query, options),
   stopFindInPage: () => ipcRenderer.invoke('hermes:stop-find-in-page'),
+  // Renderer memory probe (HERMES_RENDERER_MEM_PROBE=1): fire-and-forget sample.
+  memProbe: {
+    report: (sample: Record<string, unknown>) => ipcRenderer.send('hermes:mem-probe', sample)
+  },
   onFoundInPage: callback => {
     const listener = (_event, result) => callback(result)
     ipcRenderer.on('hermes:found-in-page', listener)

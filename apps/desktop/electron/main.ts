@@ -16573,6 +16573,23 @@ ipcMain.handle('hermes:find-in-page', async (event, query, options) => {
   return { count: 0 }
 })
 
+// Renderer memory probe (opt-in): the renderer reports one sample per minute and we
+// append it to a JSONL under the Hermes home. It never replies, never touches the UI
+// and is registered only when HERMES_RENDERER_MEM_PROBE=1, so a normal build is
+// byte-identical in behaviour.
+if (process.env.HERMES_RENDERER_MEM_PROBE === '1') {
+  ipcMain.on('hermes:mem-probe', (_event, sample: unknown) => {
+    try {
+      const home = process.env.HERMES_HOME || join(homedir(), '.hermes')
+      const dir = join(home, 'logs')
+      mkdirSync(dir, { recursive: true })
+      appendFileSync(join(dir, 'renderer-mem.jsonl'), JSON.stringify({ ts: Date.now(), ...(sample as object) }) + '\n')
+    } catch {
+      // a probe must never affect the app
+    }
+  })
+}
+
 ipcMain.handle('hermes:stop-find-in-page', event => {
   const win = BrowserWindow.fromWebContents(event.sender)
 

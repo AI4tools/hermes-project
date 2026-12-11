@@ -841,6 +841,7 @@ declare global {
       // in store/find-in-page.ts and tears it down when the FindBar unmounts.
       findInPage: (query: string, options?: { forward?: boolean; findNext?: boolean }) => Promise<{ count: number }>
       stopFindInPage: () => Promise<void>
+      memProbe?: { report: (sample: Record<string, unknown>) => void }
       onFoundInPage: (callback: (result: { activeMatchOrdinal: number; count: number }) => void) => () => void
       // Main-process `before-input-event` forwards Ctrl/Cmd+F here so the
       // renderer can still open the FindBar when the OS compositor has
