@@ -114,3 +114,11 @@ if (NOT MSVC)
   target_compile_options(lower_flags PRIVATE -O2 -Wno-unused-parameter)
   target_link_options(lower_flags PRIVATE -static -static-libgcc)
 endif()
+
+# P4: _mask_quoted_newlines
+add_executable(mask_qnl src/mask_quoted_newlines_main.c src/mask_quoted_newlines.c src/shell_scan.c)
+target_include_directories(mask_qnl PRIVATE src)
+if (NOT MSVC)
+  target_compile_options(mask_qnl PRIVATE -O2 -Wno-unused-parameter)
+  target_link_options(mask_qnl PRIVATE -static -static-libgcc)
+endif()
