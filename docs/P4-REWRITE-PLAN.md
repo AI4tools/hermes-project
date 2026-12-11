@@ -123,3 +123,48 @@ lines=374  diffs=0
 
 至此 P4.1 的两个外部依赖（PCRE2 + utf8proc）都已验证等价，剩下的工作是把状态机（`expand_ansi_c_quotes`）、
 ANSI 剥离正则、home 折叠、`$IFS` 归并按**原顺序**落到 C。
+
+### 九、P4.1 收口记录
+
+八步已拼成单入口 `hx_normalize`（`src/normalize.c`），对冻结基准
+`tests/tools/fixtures/normalize_golden.json` 跑出 **367 用例 0 差异**。
+分步证据：`expand_ansi_c` 382 例、ANSI/NUL/NFKC 374 例、尾部五步 375 例、home 折叠 23 例 + 22 例 golden。
+
+含内嵌换行的 11 条定向变异不在行式 A/B 内（行式传输装不下换行），由进程内 golden 覆盖。
+
+## 十、P4.2 规格：变体生成下沉（下一步）
+
+**闸门已冻结**：`tests/tools/fixtures/variants_golden.json`（367 命令 × 3 组 flag：
+`default` / `floors` / `eval_depth=1`，76 KB，sha256 覆盖有序变体序列）。
+
+### 端口清单（按依赖顺序，全部必须逐项一致）
+
+| 顺序 | 函数 | 依赖 | 要点 |
+|---|---|---|---|
+| 1 | `heredoc_scan_sources` | `_SHELL_NAMES_RE`、引号感知扫描 | 只剥离惰性体；`bash <<EOF`、`cat <<EOF \| sh`、`ssh host <<EOF` 保留；未闭合的 `<<` 保留 |
+| 2 | `_single_command_detection_variants` | `_iter_shell_command_word_spans`（已在 C）、`_read_shell_word`（已在 C）、`os.path.basename` | 每个 executable 位置产出三连：`name+tail`、`name+bare`、`_normalize_command_for_detection(candidate)`；顺序不可变 |
+| 3 | `_dequoted_escape` | — | `esc` 步在 bare 变体里按 shell 语义去引号 |
+| 4 | `_env_split_payload` | `_shell_segment_tokens` | `env -S` 载荷拆成独立命令，追加到 pending |
+| 5 | `_execution_flag_findings` | `-c`/`eval` 识别 | 载荷递归，受 `eval_depth` 限制 |
+| 6 | `_lower_preserving_flags` / `_mask_quoted_strings` | 拆分/掩码 | 这些是**后续扫描阶段的变体**，不属于本项，但要一起排期 |
+
+### 接口草案
+
+```c
+// 返回变体数量；每个变体以 length 前缀写入调用方缓冲（不暴露 NUL 假设）
+int hx_command_variants(const uint32_t *cp, int n, int eval_depth, int floors,
+                        hx_variant_sink *sink);
+```
+
+`sink` 由 Python 侧实现成回调或"先 dry-run 拿总长度、再取内容"两段式 —— 与 `hx_shell_scan` 的 cap/needed 约定一致。
+
+### 验收
+
+1. `variants_golden.json` **diffs=0**（367×3）；
+2. 全量 `tests/tools/test_approval*.py` 不回归（当前 baseline：1842 passed / 12 skipped）；
+3. 完成后 P4.3 才允许拼主循环。
+
+### 估时
+
+`heredoc_scan_sources` 约 1 天（最复杂，引号 + heredoc 语义交织）、`_single_command_detection_variants` 约 1 天、
+`env -S` / `-c` 递归约 0.5 天、对拍收敛 1 天 → **3.5 天**，占 P4 八天总预算的大头。
