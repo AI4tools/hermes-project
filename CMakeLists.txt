@@ -42,10 +42,20 @@ else()
 endif()
 
 # Shared twin for in-process ctypes calls (P2 wiring); exported via --export-all-symbols.
-add_library(hxsh SHARED src/shell_scan.c)
+add_library(hxsh SHARED src/shell_scan.c src/word_spans.c)
 if (MSVC)
   target_compile_options(hxsh PRIVATE /O2)
 else()
   target_compile_options(hxsh PRIVATE -O2 -Wall -Wextra -std=c11)
   target_link_options(hxsh PRIVATE -static -static-libgcc -Wl,--export-all-symbols)
+endif()
+
+# P4.0: compile the generated rule table with PCRE2 and diff verdicts vs Python re.
+set(PCRE2_DIR ${CMAKE_SOURCE_DIR}/third_party/pcre2-build)
+add_executable(hxrules src/rules_check.c)
+target_include_directories(hxrules PRIVATE ${PCRE2_DIR} ${CMAKE_SOURCE_DIR}/native)
+target_link_libraries(hxrules PRIVATE ${PCRE2_DIR}/libpcre2-8.a)
+if (NOT MSVC)
+  target_compile_options(hxrules PRIVATE -O2 -Wall -Wextra -Wno-unused-parameter)
+  target_link_options(hxrules PRIVATE -static -static-libgcc)
 endif()
