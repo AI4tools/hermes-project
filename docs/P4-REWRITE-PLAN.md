@@ -82,3 +82,24 @@ python tools/gen_pcre_rules.py --check        # 与 Python 源比对，防漂移
 ```
 
 规则条目的字段：`{id, pattern, description, quote_masked, anchored}`。
+
+## 七、P4.0 结果：已通过（157/157 编译 + 0 差异判定）
+
+```
+PCRE2 10.44 源码静态编译 → libpcre2-8.a 817,058 B（third_party/pcre2-build）
+hxrules --compile           → compiled 157/157 rules
+hxrules --corpus + ab_rules → commands=367 rules=157 disagreeing_cells=0 rules_with_diffs=0
+```
+
+两处必须做的方言映射（已固化在 `tools/gen_pcre_rules.py`，构建期生成）：
+
+| Python `re` | PCRE2 | 原因 |
+|---|---|---|
+| `\uXXXX` | `\x{XXXX}` | PCRE2 不支持 `\u` 转义（2 条规则因此编译失败） |
+| `\UXXXXXXXX` | `\x{XXXXXXXX}` | 同上 |
+| `\N{NAME}` | `\x{CODEPOINT}`（生成期用 `unicodedata.lookup`） | PCRE2 不认 `\N{name}` |
+
+编译 flag：`re.IGNORECASE|re.DOTALL` → `PCRE2_CASELESS|PCRE2_DOTALL|PCRE2_UTF|PCRE2_UCP`。
+另：必须定义 `PCRE2_STATIC`，否则 MinGW 走 dllimport 语义、链接报 `__imp_pcre2_*` 未定义。
+
+**结论：规则层不再是风险项**，剩下 P4.1/P4.2/P4.3 都是"移植 + 对拍"，不再有方言不确定性。
