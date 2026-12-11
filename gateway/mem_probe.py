@@ -23,6 +23,9 @@ import tracemalloc
 from collections import Counter
 
 _ENABLED = os.environ.get("HERMES_MEM_PROBE") == "1"
+# tracemalloc both slows the process and fragments its heap, so a control run can
+# measure RSS alone: HERMES_MEM_PROBE_TRACE=0.
+_TRACE = os.environ.get("HERMES_MEM_PROBE_TRACE", "1") != "0"
 
 
 def enabled() -> bool:
@@ -38,7 +41,7 @@ def start() -> None:
     global _timer
     if not _ENABLED:
         return
-    if not tracemalloc.is_tracing():
+    if _TRACE and not tracemalloc.is_tracing():
         tracemalloc.start(25)
     if _timer is not None:
         return
