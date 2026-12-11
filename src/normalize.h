@@ -7,4 +7,11 @@
 // Input/output are code points; the caller owns the returned buffer (malloc).
 uint32_t *hx_expand_ansi_c(const uint32_t *cp, int n, int *out_len);
 
+// approval_home_fold._fold_home_prefixes: fold each spelling prefix to *replacement*.
+// Spellings and replacement are code points supplied by the caller (Python resolves
+// HOME/HERMES_HOME and the MSYS/variable spellings; C only folds text).
+uint32_t *hx_fold_home(const uint32_t *cp, int n, const uint32_t *const *spellings,
+                       const int *spelling_lens, int spelling_count, const uint32_t *replacement,
+                       int replacement_len, int *out_len);
+
 #endif

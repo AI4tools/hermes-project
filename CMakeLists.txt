@@ -86,3 +86,11 @@ if (NOT MSVC)
   target_compile_options(expand_ansi_c PRIVATE -O2 -Wall -Wextra -Wno-unused-parameter)
   target_link_options(expand_ansi_c PRIVATE -static -static-libgcc)
 endif()
+
+# P4.1: home-prefix folding (spellings supplied by Python).
+add_executable(fold_home src/fold_home_main.c src/fold_home.c)
+target_include_directories(fold_home PRIVATE src)
+if (NOT MSVC)
+  target_compile_options(fold_home PRIVATE -O2 -Wall -Wextra -Wno-unused-parameter)
+  target_link_options(fold_home PRIVATE -static -static-libgcc)
+endif()
