@@ -868,6 +868,16 @@ async def _start_gateway_runtime(config: Optional[GatewayConfig] = None, replace
         finally:
             unpin_launch_store(_launch_store_pin)
         await initialize_gateway_runtime(runner)
+        # Opt-in (HERMES_MEM_PROBE=1): snapshot right after the runtime is up, where the
+        # config, stores and provider clients the gateway actually holds are all live.
+        try:
+            from gateway import mem_probe
+
+            if mem_probe.enabled():
+                mem_probe.start()
+                mem_probe.write(label="gateway-boot")
+        except Exception:  # pragma: no cover - a probe must never break startup
+            pass
         # Multiplex: swap the launch-home file handlers for per-profile routers so each profile's records
         # land in its own logs/. Must run after the runner resolved (possibly None) config and setup_logging.
         # See #82936.
