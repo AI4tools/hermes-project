@@ -122,3 +122,11 @@ if (NOT MSVC)
   target_compile_options(mask_qnl PRIVATE -O2 -Wno-unused-parameter)
   target_link_options(mask_qnl PRIVATE -static -static-libgcc)
 endif()
+
+# P4: _dequoted_escape exhaustive check
+add_executable(dequote_check src/dequote_main.c src/dequote.c)
+target_include_directories(dequote_check PRIVATE src)
+if (NOT MSVC)
+  target_compile_options(dequote_check PRIVATE -O2 -Wno-unused-parameter)
+  target_link_options(dequote_check PRIVATE -static -static-libgcc)
+endif()

@@ -20,4 +20,7 @@ uint32_t *hx_lower_preserving_flags(const uint32_t *cp, int n, int *out_len);
 // _mask_quoted_newlines: quoted raw newlines become spaces (subst bodies stay live).
 uint32_t *hx_mask_quoted_newlines(const uint32_t *cp, int n, int *out_len);
 
+// _dequoted_escape: bytes a backslash escape leaves after quote removal.
+int hx_dequote_escape(uint32_t ch, int quote, uint32_t *out);
+
 #endif
