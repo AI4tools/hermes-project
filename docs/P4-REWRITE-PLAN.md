@@ -188,6 +188,21 @@ tools/shell_heredoc.py         307 行   ← mask_heredoc_bodies_for_shell_scan 
 按上面的估时，它独占 P4.2 的一半工时。
 
 **下一步动作（写死，避免每次重新侦察）**：
-1. 冻结 `mask_heredoc_bodies_for_shell_scan` 的 golden（两个 `code_consumers` 变体 × 367 语料 + heredoc 定向用例）；
+1. 冻结 `mask_heredoc_bodies_for_shell_scan` 的 golden（两个 `code_consumers` 变体 × 367 语料 + heredoc 定向用例）；✅ **已完成**（381 用例 × 4 车道，104 KB，diffs=0）
 2. 在 C 侧实现范围检测（复用一个壳扫描器：引号态 + `<<`/`<<-` 识别 + 终止符匹配）；
-3. 对拍通过后再做 `heredoc_scan_sources` 的三元返回（`data_dropped` / `code_dropped` / `command`），顺序敏感。
+3. 对拍通过后再做 `heredoc_scan_sources` 的三元返回（`data_dropped` / `code_dropped` / `command`，顺序敏感）。
+
+### 第 2 步的精确端口清单（读完全部实现后记录）
+
+| 函数 | 行 | 职责 | 不可省的细节 |
+|---|---|---|---|
+| `_inert_heredoc_body_ranges` | 223–~300 | 主循环：按命令单元切分、收集 `specs`、逐 heredoc 找终止符 | **任意一个 `<<` 未知或未闭合 → 整体返回 `[]`**（宁可不掩码）；`command.rfind("<<")` 作为提前退出上界 |
+| `_scan_heredoc_command_unit` | ~150 | 扫一个命令单元，返回 `(command_end, specs, unknown_operator, post_heredoc_list_operator, owner_start)` | 未知操作符、heredoc 之后紧跟列表操作符都要上报 |
+| `_find_heredoc_close` | ~200 | 按 `delimiter` + `strip_tabs` 找终止符行 | `<<-` 去前导制表；定界符不匹配则该 heredoc 未闭合 |
+| `_mask_simple_quotes` | 41 | 把惰性引号段置成占位，`$(...)`/反引号段保留 | 单引号无转义、双引号反斜杠感知；含替换的段**必须保留可见** |
+| `_HEREDOC_RE` | `approval_parser_budget.py:126` | `<<(-?)[ \t]*(...)` | 定界符可为 `'q'` / `"q"` / `\\.` / 裸词四类，直接决定 `quoted` 标记 |
+| consumer 正则 3 个 | 20–29 | 判定属主命令是否 `cat` / python / osascript | `data` 模式只认 `cat`；`code` 模式额外认 python/osascript；前置允许 `VAR=...` 与 `env` |
+
+**体量判断**：状态机合计 **约 150–180 行**语义密集的 Python，且每条分支都对应一个已踩过的安全坑
+（"未知就不掩码"、"含替换的引号段保留"、"heredoc 后列表操作符不掩码"）。这是 P4.2 里唯一不能靠"读一遍就写对"的部分，
+必须按 golden 逐字节收敛 —— 因此它需要独立会话，不能与其他项混做。
