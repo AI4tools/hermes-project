@@ -16574,21 +16574,30 @@ ipcMain.handle('hermes:find-in-page', async (event, query, options) => {
 })
 
 // Renderer memory probe (opt-in): the renderer reports one sample per minute and we
-// append it to a JSONL under the Hermes home. It never replies, never touches the UI
-// and is registered only when HERMES_RENDERER_MEM_PROBE=1, so a normal build is
-// byte-identical in behaviour.
-if (process.env.HERMES_RENDERER_MEM_PROBE === '1') {
-  ipcMain.on('hermes:mem-probe', (_event, sample: unknown) => {
-    try {
-      const home = process.env.HERMES_HOME || join(homedir(), '.hermes')
-      const dir = join(home, 'logs')
-      mkdirSync(dir, { recursive: true })
-      appendFileSync(join(dir, 'renderer-mem.jsonl'), JSON.stringify({ ts: Date.now(), ...(sample as object) }) + '\n')
-    } catch {
-      // a probe must never affect the app
-    }
-  })
+// append it to a JSONL under the Hermes home. Registration is unconditional so a
+// missing env var cannot silently disable the channel; only the write is gated.
+const memProbePath = (): string => {
+  const home = process.env.HERMES_HOME || path.join(os.homedir(), '.hermes')
+  const dir = path.join(home, 'logs')
+  fs.mkdirSync(dir, { recursive: true })
+  return path.join(dir, 'renderer-mem.jsonl')
 }
+const memProbeOn = process.env.HERMES_RENDERER_MEM_PROBE === '1'
+if (memProbeOn) {
+  try {
+    fs.appendFileSync(memProbePath(), JSON.stringify({ ts: Date.now(), label: 'main-start', pid: process.pid }) + String.fromCharCode(10))
+  } catch {
+    // a probe must never affect the app
+  }
+}
+ipcMain.on('hermes:mem-probe', (_event, sample: unknown) => {
+  if (!memProbeOn) return
+  try {
+    fs.appendFileSync(memProbePath(), JSON.stringify({ ts: Date.now(), ...(sample as object) }) + String.fromCharCode(10))
+  } catch {
+    // a probe must never affect the app
+  }
+})
 
 ipcMain.handle('hermes:stop-find-in-page', event => {
   const win = BrowserWindow.fromWebContents(event.sender)
