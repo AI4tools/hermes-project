@@ -168,3 +168,26 @@ int hx_command_variants(const uint32_t *cp, int n, int eval_depth, int floors,
 
 `heredoc_scan_sources` 约 1 天（最复杂，引号 + heredoc 语义交织）、`_single_command_detection_variants` 约 1 天、
 `env -S` / `-c` 递归约 0.5 天、对拍收敛 1 天 → **3.5 天**，占 P4 八天总预算的大头。
+
+### 侦察结果（P4.2 第 1 项的真实体量）
+
+```
+tools/approval_fetch_exec.py   205 行
+tools/shell_heredoc.py         307 行   ← mask_heredoc_bodies_for_shell_scan 在这里
+```
+
+`heredoc_scan_sources` 本身只有 15 行，但它依赖的两块都不小：
+
+| 依赖 | 位置 | 说明 |
+|---|---|---|
+| `mask_heredoc_bodies_for_shell_scan` | `shell_heredoc.py:294` | 区分 data consumer（`cat`，可替换原命令）与 code consumer（python/osascript，只能**追加**扫描）；**删除**而非置空（长空白会让 `\s*` 前缀二次回溯） |
+| `_inert_heredoc_body_ranges` + `_replace_ranges` | 同文件 | 引号定界符 vs 未引号、`<<-` 去制表、终止符行保留（否则开符会与后续 heredoc 配对，把中间的命令藏起来） |
+| `DownloadThenRunMatcher` | `approval_fetch_exec.py:188` | `shell_names_re` 驱动的"写了就跑"判定，缓存按正则串 |
+
+**结论**：这一项不是"一个函数"，而是**一个 heredoc 语义子系统**（保留终止符行的原因、data/code consumer 的分野、删除而非置空的原因都是踩过坑的约束）。
+按上面的估时，它独占 P4.2 的一半工时。
+
+**下一步动作（写死，避免每次重新侦察）**：
+1. 冻结 `mask_heredoc_bodies_for_shell_scan` 的 golden（两个 `code_consumers` 变体 × 367 语料 + heredoc 定向用例）；
+2. 在 C 侧实现范围检测（复用一个壳扫描器：引号态 + `<<`/`<<-` 识别 + 终止符匹配）；
+3. 对拍通过后再做 `heredoc_scan_sources` 的三元返回（`data_dropped` / `code_dropped` / `command`），顺序敏感。
