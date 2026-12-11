@@ -64,3 +64,32 @@ int hx_word_spans(const uint32_t *cp, int n, int budget,
 - `perf/approval-native` 5 个提交；原生路径默认关闭；
 - 码点索引 + C 内预算已修好（45 failed → 4 failed，剩余 4 条全是时间上界，见 `P2-RESULT.md` 第七节）；
 - 闸门三件套已就绪：`freeze_shell_scan_golden.py`（步进流）、`freeze_word_spans_golden.py`（词跨度）、`ab_shell_scan.py`（C vs Python）。
+
+## 七、实施结果（word spans 已下沉，实测仍无收益）
+
+`src/word_spans.c` 已实现并接线（`hx_command_starts` / `hx_read_word`，码点 + 预算），
+语义闸门通过：词跨度 golden **diffs=0**、步进流 golden **diffs=0**。
+
+三档输入实测（同机、5 轮取最优）：
+
+| 输入 | native OFF | native ON | 差异 |
+|---|---|---|---|
+| 30 B（`git status`） | 0.39 ms | 0.48 ms | ON 慢 23% |
+| 2 KB | 66.08 ms | **63.89 ms** | ON 快 3% |
+| 20 KB | 642.02 ms | **637.78 ms** | ON 快 0.7% |
+| 语料 367 条（短命令） | **789.2 µs/命令** | 825.0 µs/命令 | ON 慢 4.5% |
+
+### 关键过程修正
+
+初版 `hx_read_word` 用 `hx_scan_cp` 一次算完整串，导致每词 O(n)、整条命令 O(n²)
+（20 KB 输入 1354 ms，比 Python 慢一倍）。改为**逐步扫描、遇分隔符即停**后回到上面的数字 ——
+这与 `_scan_shell` 那轮失败是同一个教训：**惰性是这一层的性能来源**。
+
+### 结论
+
+三层都试过了，结论一致：**这不是 CPU 瓶颈，是"很多次极小的、带短路的 Python 级调用"**。
+把其中的扫描换成 C 只会把 Python 的循环开销换成 ctypes 的跨界开销（≈1.5 µs/次 × 每命令 ~60 次）。
+真正有效的优化是消掉重复工作 —— 已落地的 realpath LRU（**1,411 → 734 µs/命令，−48%**）。
+
+要再进一步，只有一条路：**把整条命令的检测整体下沉**（规则表 + 变体生成 + 预算，一次调用返回结论），
+那是重写而非移植，工作量以周计，且必须保留 84 条规则的全部语义与 1,842 条测试的等价性。

@@ -1,0 +1,84 @@
+# P4：审批检测器整体重写到 C —— 计划（周级）
+
+日期：2026-12-07 · 决定来源：三层"换扫描"实测均无收益后，改为整条命令一次调用给出结论
+
+## 一、规模盘点（实测，不是估计）
+
+```
+规则总数 157（hardline 19 + dangerous 138）
+模式总长 43,586 字符，平均 278 字符/条
+特性分布：非捕获组 116 · lookahead 70 · 占有量词 58 · lookbehind 20 · 反向引用 0
+编译 flags：re.IGNORECASE | re.DOTALL
+```
+
+三种前序实测（都做过、都有数字）：
+- 换 `_scan_shell`：1.44× 慢（惰性 vs 整串物化）；
+- 换 word spans：语料慢 4.5%，长输入持平；
+- realpath LRU：**1,411 → 734 µs/命令（−48%）** ← 唯一真实收益。
+
+结论：收益只能在"消掉每命令 ~60 次 Python 级调用"这一层拿到，所以必须一次调用给出结论。
+
+## 二、架构（单入口）
+
+```c
+// 一次调用，返回 verdict；Python 只做 I/O 与展示
+typedef struct {
+  int flagged;            // 0/1
+  int rule_id;            // 命中规则序号（-1 未命中）
+  int match_start, match_end;
+} hx_verdict;
+
+int hx_detect(const uint32_t *cp, int n, hx_verdict *out);
+```
+
+内部分五层，全部在 C 内：
+
+| 层 | 现状位置 | 处理 |
+|---|---|---|
+| 1 规范化 | `approval_ansi_c.expand_ansi_c_quotes`、不可见字符/双向控制符清洗、home 折叠 | 移植（已有 realpath 缓存经验：路径只解析一次） |
+| 2 变体生成 | `_command_detection_variants` / `hardline_detection_variants` | 移植（当前 1,088 次/367 命令） |
+| 3 分词/命令位置 | `_iter_shell_command_starts` / `_read_shell_word` | **已完成**（`hx_command_starts` / `hx_read_word`，golden diffs=0） |
+| 4 规则匹配 | `HARDLINE_PATTERNS` / `DANGEROUS_PATTERNS` 157 条 | **嵌 PCRE2**（见 §3） |
+| 5 预算 | `approval_parser_budget` | 已有 `budget` 参数化实现，扩展为跨层统一计量 |
+
+## 三、正则引擎的抉择：嵌 PCRE2（不是重写引擎）
+
+理由（基于上面的特性盘点）：
+
+- 占有量词 58 条、lookbehind 20 条、lookahead 70 条 —— 自写引擎等于重造 Python `re` 的语义，风险与工期都不可控；
+- PCRE2 原生支持全部这些构造，且支持 UTF 模式（配合码点输入）；反向引用为 0，进一步降低风险；
+- 迁移面收窄为：`re.IGNORECASE|re.DOTALL` → `PCRE2_CASELESS|PCRE2_DOTALL`，`*+`/`++`/`?+` 语义在 PCRE2 中一致。
+
+规则表**构建期生成** `rules.inc`（`tools/gen_pcre_rules.py` 从 Python 源导出 pattern/description/是否 quote-masked），禁止手抄；CI 里 `--check` 比对防漂移。
+
+## 四、阶段与验收（每阶段都必须过闸门）
+
+| 阶段 | 内容 | 产出 | 验收 | 估时 |
+|---|---|---|---|---|
+| **P4.0** | 规则导出 + PCRE2 编译全部 157 条 | `rules.inc`（43.6 KB）+ 编译报告 | 157/157 编译通过；Python `re` 与 PCRE2 在同一语料上判定一致 | 1 天 |
+| **P4.1** | 规范化层移植（ANSI-C、不可见字符、home 折叠） | `normalize.c` | 对拍：367 命令 + 500 变异，规范化输出逐字节一致 | 1.5 天 |
+| **P4.2** | 变体生成移植 | `variants.c` | 变体列表逐项一致（顺序敏感） | 1.5 天 |
+| **P4.3** | 主循环拼装 + 单入口 | `hx_detect` | 语料 verdict 全一致 | 1 天 |
+| **P4.4** | 全量回归 | — | `tests/tools/test_approval*.py` **1842 passed / 12 skipped**；4 条时间上界 < 2 s；367 命令 < 300 µs | 2 天 |
+| **P4.5** | 接线与回退 | `HERMES_APPROVAL_ENGINE=c|py` | 灰度：同一二进制两条路径可切；默认 py | 1 天 |
+
+**合计 8 天**（不含意外），与计划里的"周级"一致。
+
+## 五、风险与止损
+
+| 风险 | 判据 | 止损 |
+|---|---|---|
+| PCRE2 与 Python `re` 语义差（Unicode 大小写折叠、`\b` 边界） | P4.0 对拍出现差异且 1 天未收敛 | 退回 py 引擎，P4 停在这一步 |
+| 规范化层移植漏掉边角（不可见字符、MSYS 盘符拼写） | P4.1 逐字节对拍 > 3 条差异 | 同上，保留既有 Python 规范化 |
+| 回归长时间挂起（对抗输入） | 任一条时间上界测试 > 5 s | 回滚到 py；预算计量已是已知难点 |
+| 工期超 10 天 | — | 按计划止损，只保留 realpath 优化成果 |
+
+## 六、立即可验证的第一步（P4.0）
+
+```bash
+# 导出 157 条规则并检查 PCRE2 能否全部编译
+python tools/gen_pcre_rules.py --write        # 生成 rules.inc
+python tools/gen_pcre_rules.py --check        # 与 Python 源比对，防漂移
+```
+
+规则条目的字段：`{id, pattern, description, quote_masked, anchored}`。
