@@ -5019,7 +5019,17 @@ def main():
         from hermes_cli.stdio import configure_windows_stdio
         configure_windows_stdio()
 
-    for _step in (apply_malloc_arena_max, _register_identity, _arm_watchdog, _utf8_stdio):
+    def _arm_mem_probe() -> None:
+        # Opt-in (HERMES_MEM_PROBE=1): start tracemalloc and record one startup snapshot,
+        # so the runtime state that module imports cannot explain is attributable inside
+        # the process. No-ops without the env flag, so the default start is unchanged.
+        from gateway import mem_probe
+        if not mem_probe.enabled():
+            return
+        mem_probe.start()
+        mem_probe.write(label="gateway-startup")
+
+    for _step in (apply_malloc_arena_max, _register_identity, _arm_watchdog, _utf8_stdio, _arm_mem_probe):
         _best_effort(_step)
 
     # pm startup contract (PATH provisioning for the store's tools), then the post-update bootstrap: the
