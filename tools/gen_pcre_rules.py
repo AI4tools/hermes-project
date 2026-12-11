@@ -17,7 +17,9 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
+import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_INC = os.path.join(ROOT, "native", "rules.inc")
@@ -38,6 +40,32 @@ def c_escape(text: str) -> str:
     return "".join(out)
 
 
+_U4 = re.compile(r"(?<!\\)\\u([0-9a-fA-F]{4})")
+_U8 = re.compile(r"(?<!\\)\\U([0-9a-fA-F]{8})")
+_NNAME = re.compile(r"(?<!\\)\\N\\{([^}]+)\\}")
+
+
+def to_pcre2(pattern: str) -> str:
+    r"""Python `re` dialect -> PCRE2: \uXXXX / \UXXXXXXXX / \N{NAME} become \x{...}.
+
+    PCRE2 rejects those escapes outright; everything else in the 157 rules (possessive
+    quantifiers, lookbehind, inline groups) is spelled the same in both engines.
+    """
+    def u4(m):
+        return "\\x{%s}" % m.group(1)
+
+    def u8(m):
+        return "\\x{%s}" % m.group(1)
+
+    def name(m):
+        try:
+            return "\\x{%X}" % ord(unicodedata.lookup(m.group(1)))
+        except KeyError:
+            raise SystemExit(f"unknown Unicode name in pattern: {m.group(1)}")
+
+    return _NNAME.sub(name, _U8.sub(u8, _U4.sub(u4, pattern)))
+
+
 def collect() -> list[dict]:
     sys.path.insert(0, ROOT)
     import tools.approval_detection as d
@@ -50,6 +78,7 @@ def collect() -> list[dict]:
             rows.append({
                 "kind": kind,
                 "pattern": pattern,
+                "pcre2": to_pcre2(pattern),
                 "description": description,
                 "quote_masked": description in quote_masked,
             })
@@ -74,7 +103,7 @@ def render(rows: list[dict], flags: str) -> str:
         kind = 0 if row["kind"] == "hardline" else 1
         qm = 1 if row["quote_masked"] else 0
         lines.append('  {"%s", "%s", %d, %d},'
-                     % (c_escape(row["pattern"]), c_escape(row["description"]), kind, qm))
+                     % (c_escape(row["pcre2"]), c_escape(row["description"]), kind, qm))
     lines.append("};")
     lines.append("")
     lines.append(f"#define HX_RULE_COUNT {len(rows)}")

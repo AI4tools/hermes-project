@@ -1,947 +1,1104 @@
 {
  "count": 157,
  "python_flags": "re.IGNORECASE|re.DOTALL",
- "sha256": "4d7f0bad7acecce7fda34a3921d07c2e44441469e30d7fb4b5828bebc452a38c",
+ "sha256": "12760280e376236b384222d36169dbc34d80b3a93737598d6a6f4974d95c3f44",
  "rules": [
   {
    "kind": "hardline",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+rm(?:\\.exe)?\\s+(-[^\\s]*\\s+)*(?:[\"\\'](?:/(?:(?:\\.\\.?)?/)*(?:\\.\\.?)?\\**|/ \\*)[\"\\'](?:(?:\\.\\.?)?/|\\.\\.?(?=[\"\\']/)|\"(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\"|\\'(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\\')*+(?:\\.\\.?)?\\**+(?=\\s|$|[)`;|&])|(?:/(?:(?:\\.\\.?)?/)*(?:\\.\\.?)?\\**|/ \\*)(?:\\s|$|[)`;|&]))",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+rm(?:\\.exe)?\\s+(-[^\\s]*\\s+)*(?:[\"\\'](?:/(?:(?:\\.\\.?)?/)*(?:\\.\\.?)?\\**|/ \\*)[\"\\'](?:(?:\\.\\.?)?/|\\.\\.?(?=[\"\\']/)|\"(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\"|\\'(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\\')*+(?:\\.\\.?)?\\**+(?=\\s|$|[)`;|&])|(?:/(?:(?:\\.\\.?)?/)*(?:\\.\\.?)?\\**|/ \\*)(?:\\s|$|[)`;|&]))",
    "description": "recursive delete of root filesystem",
    "quote_masked": false
   },
   {
    "kind": "hardline",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+rm\\s+(?!(?!(?:[^\\r\\n;&|]*\\s)?(?:/s\\b|--(?:\\s|$)))(?:[^\\r\\n;&|#\"\\'`)]|\"[^\"\\n]*\"|\\'[^\\'\\n]*\\')*[^\\S\\r\\n]-inc[a-z]*(?::|\\s+)[\"\\']?(?=[^\\s,;&|\"\\'$`(){}@]*[^\\s,;&|\"\\'$`(){}@*?.])[^\\s,;&|\"\\'$`(){}@]+[\"\\']?(?!\\s*,)(?:[\\s;&|)]|$))(-[^\\s]*\\s+)*(?:[\"\\'](?:[a-z]:/(?:(?:\\.\\.?)?/)*(?:\\.\\.?)?\\**|[a-z]:/ \\*|[a-z]:(?=[\"\\'][\"\\']?/))[\"\\'](?:(?:\\.\\.?)?/|\\.\\.?(?=[\"\\']/)|\"(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\"|\\'(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\\')*+(?:\\.\\.?)?\\**+(?=\\s|$|[)`;|&])|(?:[a-z]:/(?:(?:\\.\\.?)?/)*(?:\\.\\.?)?\\**|[a-z]:/ \\*|[a-z]:(?=[\"\\'][\"\\']?/))(?:\\s|$|[)`;|&]))",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+rm\\s+(?!(?!(?:[^\\r\\n;&|]*\\s)?(?:/s\\b|--(?:\\s|$)))(?:[^\\r\\n;&|#\"\\'`)]|\"[^\"\\n]*\"|\\'[^\\'\\n]*\\')*[^\\S\\r\\n]-inc[a-z]*(?::|\\s+)[\"\\']?(?=[^\\s,;&|\"\\'$`(){}@]*[^\\s,;&|\"\\'$`(){}@*?.])[^\\s,;&|\"\\'$`(){}@]+[\"\\']?(?!\\s*,)(?:[\\s;&|)]|$))(-[^\\s]*\\s+)*(?:[\"\\'](?:[a-z]:/(?:(?:\\.\\.?)?/)*(?:\\.\\.?)?\\**|[a-z]:/ \\*|[a-z]:(?=[\"\\'][\"\\']?/))[\"\\'](?:(?:\\.\\.?)?/|\\.\\.?(?=[\"\\']/)|\"(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\"|\\'(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\\')*+(?:\\.\\.?)?\\**+(?=\\s|$|[)`;|&])|(?:[a-z]:/(?:(?:\\.\\.?)?/)*(?:\\.\\.?)?\\**|[a-z]:/ \\*|[a-z]:(?=[\"\\'][\"\\']?/))(?:\\s|$|[)`;|&]))",
    "description": "recursive delete of drive root",
    "quote_masked": false
   },
   {
    "kind": "hardline",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+rm(?:\\.exe)?\\s+(-[^\\s]*\\s+)*(?:(?:[\"\\'](?:(?:/home|/root|/etc|/usr|/var|/bin|/sbin|/boot|/lib)(?:/++(?:\\.\\.?+/++)*+\\*?)?+)[\"\\'](?:(?:\\.\\.?)?/|\\.\\.?(?=[\"\\']/)|\"(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\"|\\'(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\\')*+(?:\\.\\.?)?\\**+(?=\\s|$|[)`;|&])|(?:(?:/home|/root|/etc|/usr|/var|/bin|/sbin|/boot|/lib)(?:/++(?:\\.\\.?+/++)*+\\*?)?+)(?:\\s|$|[)`;|&]))|[\"\\']/+[\"\\'][\"\\']*(?:h[\"\\']*o[\"\\']*m[\"\\']*e|r[\"\\']*o[\"\\']*o[\"\\']*t|e[\"\\']*t[\"\\']*c|u[\"\\']*s[\"\\']*r|v[\"\\']*a[\"\\']*r|b[\"\\']*i[\"\\']*n|s[\"\\']*b[\"\\']*i[\"\\']*n|b[\"\\']*o[\"\\']*o[\"\\']*t|l[\"\\']*i[\"\\']*b)[\"\\']?(?:(?:\\.\\.?)?/|\\.\\.?(?=[\"\\']/)|\"(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\"|\\'(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\\')*+(?:\\.\\.?)?\\**+(?=\\s|$|[)`;|&]))",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+rm(?:\\.exe)?\\s+(-[^\\s]*\\s+)*(?:(?:[\"\\'](?:(?:/home|/root|/etc|/usr|/var|/bin|/sbin|/boot|/lib)(?:/++(?:\\.\\.?+/++)*+\\*?)?+)[\"\\'](?:(?:\\.\\.?)?/|\\.\\.?(?=[\"\\']/)|\"(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\"|\\'(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\\')*+(?:\\.\\.?)?\\**+(?=\\s|$|[)`;|&])|(?:(?:/home|/root|/etc|/usr|/var|/bin|/sbin|/boot|/lib)(?:/++(?:\\.\\.?+/++)*+\\*?)?+)(?:\\s|$|[)`;|&]))|[\"\\']/+[\"\\'][\"\\']*(?:h[\"\\']*o[\"\\']*m[\"\\']*e|r[\"\\']*o[\"\\']*o[\"\\']*t|e[\"\\']*t[\"\\']*c|u[\"\\']*s[\"\\']*r|v[\"\\']*a[\"\\']*r|b[\"\\']*i[\"\\']*n|s[\"\\']*b[\"\\']*i[\"\\']*n|b[\"\\']*o[\"\\']*o[\"\\']*t|l[\"\\']*i[\"\\']*b)[\"\\']?(?:(?:\\.\\.?)?/|\\.\\.?(?=[\"\\']/)|\"(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\"|\\'(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\\')*+(?:\\.\\.?)?\\**+(?=\\s|$|[)`;|&]))",
    "description": "recursive delete of system directory",
    "quote_masked": false
   },
   {
    "kind": "hardline",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+rm(?:\\.exe)?\\s+(-[^\\s]*\\s+)*(?:[\"\\'](?:(?:~|\\$\\{?HOME\\}?)(?:/?|/\\*)?)[\"\\'](?:(?:\\.\\.?)?/|\\.\\.?(?=[\"\\']/)|\"(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\"|\\'(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\\')*+(?:\\.\\.?)?\\**+(?=\\s|$|[)`;|&])|(?:(?:~|\\$\\{?HOME\\}?)(?:/?|/\\*)?)(?:\\s|$|[)`;|&]))",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+rm(?:\\.exe)?\\s+(-[^\\s]*\\s+)*(?:[\"\\'](?:(?:~|\\$\\{?HOME\\}?)(?:/?|/\\*)?)[\"\\'](?:(?:\\.\\.?)?/|\\.\\.?(?=[\"\\']/)|\"(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\"|\\'(?:(?:\\.\\.?)?/)*+(?:\\.\\.?)?\\')*+(?:\\.\\.?)?\\**+(?=\\s|$|[)`;|&])|(?:(?:~|\\$\\{?HOME\\}?)(?:/?|/\\*)?)(?:\\s|$|[)`;|&]))",
    "description": "recursive delete of home directory",
    "quote_masked": false
   },
   {
    "kind": "hardline",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+mkfs(\\.[a-z0-9]+)?\\b",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+mkfs(\\.[a-z0-9]+)?\\b",
    "description": "format filesystem (mkfs)",
    "quote_masked": false
   },
   {
    "kind": "hardline",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+dd\\b[^\\n]*\\bof=/dev/(sd|nvme|hd|mmcblk|vd|xvd)[a-z0-9]*",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+dd\\b[^\\n]*\\bof=/dev/(sd|nvme|hd|mmcblk|vd|xvd)[a-z0-9]*",
    "description": "dd to raw block device",
    "quote_masked": false
   },
   {
    "kind": "hardline",
    "pattern": ">\\s*/dev/(sd|nvme|hd|mmcblk|vd|xvd)[a-z0-9]*\\b",
+   "pcre2": ">\\s*/dev/(sd|nvme|hd|mmcblk|vd|xvd)[a-z0-9]*\\b",
    "description": "redirect to raw block device",
    "quote_masked": true
   },
   {
    "kind": "hardline",
    "pattern": ":\\(\\)\\s*\\{\\s*:\\s*\\|\\s*:\\s*&\\s*\\}\\s*;\\s*:",
+   "pcre2": ":\\(\\)\\s*\\{\\s*:\\s*\\|\\s*:\\s*&\\s*\\}\\s*;\\s*:",
    "description": "fork bomb",
    "quote_masked": true
   },
   {
    "kind": "hardline",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+kill\\s+(-[^\\s]+\\s+)*-1\\b",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+kill\\s+(-[^\\s]+\\s+)*-1\\b",
    "description": "kill all processes",
    "quote_masked": false
   },
   {
    "kind": "hardline",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+(shutdown|reboot|halt|poweroff)\\b(?!-|\\.(?!exe\\b))",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+(shutdown|reboot|halt|poweroff)\\b(?!-|\\.(?!exe\\b))",
    "description": "system shutdown/reboot",
    "quote_masked": false
   },
   {
    "kind": "hardline",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+init\\s+[06]\\b",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+init\\s+[06]\\b",
    "description": "init 0/6 (shutdown/reboot)",
    "quote_masked": false
   },
   {
    "kind": "hardline",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+systemctl\\s+(poweroff|reboot|halt|kexec)\\b",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+systemctl\\s+(poweroff|reboot|halt|kexec)\\b",
    "description": "systemctl poweroff/reboot",
    "quote_masked": false
   },
   {
    "kind": "hardline",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+telinit\\s+[06]\\b",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+telinit\\s+[06]\\b",
    "description": "telinit 0/6 (shutdown/reboot)",
    "quote_masked": false
   },
   {
    "kind": "hardline",
    "pattern": "(?:\\r[^\\S\\r]*|(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+)(?:(?:[^\\s;&|\"\\'`]*[\\\\/])?(?:powershell|pwsh|cmd)(?:\\.exe)?(?:[^\\S\\r\\n]+(?:-(?!f(?:i(?:le?)?)?(?:[\\s:]|$))|/)[^\\s\"\\']+(?:[^\\S\\r\\n]+\\w+(?=[^\\S\\r\\n]+[-/\"\\']))?)*[^\\S\\r\\n]+[\"\\']?)?(?:restart|stop)-computer(?![\\w.\\\\/-])(?!(?=(?:[^\\r\\n;&|\"\\'`(){}$@#]*[^\\r\\n;&|\"\\'`(){}$@#\\s,])?\\s+-whatif(?:\\s|[\"\\']?$))(?![^\\r\\n;&|\"\\'`(){}$@#]*-whatif:)(?![^\\r\\n;&|]*\\s(?:clear-disk|(?:restart|stop)-computer)(?![\\w.\\\\/-])))",
+   "pcre2": "(?:\\r[^\\S\\r]*|(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+)(?:(?:[^\\s;&|\"\\'`]*[\\\\/])?(?:powershell|pwsh|cmd)(?:\\.exe)?(?:[^\\S\\r\\n]+(?:-(?!f(?:i(?:le?)?)?(?:[\\s:]|$))|/)[^\\s\"\\']+(?:[^\\S\\r\\n]+\\w+(?=[^\\S\\r\\n]+[-/\"\\']))?)*[^\\S\\r\\n]+[\"\\']?)?(?:restart|stop)-computer(?![\\w.\\\\/-])(?!(?=(?:[^\\r\\n;&|\"\\'`(){}$@#]*[^\\r\\n;&|\"\\'`(){}$@#\\s,])?\\s+-whatif(?:\\s|[\"\\']?$))(?![^\\r\\n;&|\"\\'`(){}$@#]*-whatif:)(?![^\\r\\n;&|]*\\s(?:clear-disk|(?:restart|stop)-computer)(?![\\w.\\\\/-])))",
    "description": "system shutdown/reboot (PowerShell)",
    "quote_masked": false
   },
   {
    "kind": "hardline",
    "pattern": "(?:\\r[^\\S\\r]*|(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+)(?:(?:[^\\s;&|\"\\'`]*[\\\\/])?(?:powershell|pwsh|cmd)(?:\\.exe)?(?:[^\\S\\r\\n]+(?:-(?!f(?:i(?:le?)?)?(?:[\\s:]|$))|/)[^\\s\"\\']+(?:[^\\S\\r\\n]+\\w+(?=[^\\S\\r\\n]+[-/\"\\']))?)*[^\\S\\r\\n]+[\"\\']?)?format-volume(?![\\w.\\\\/-])",
+   "pcre2": "(?:\\r[^\\S\\r]*|(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+)(?:(?:[^\\s;&|\"\\'`]*[\\\\/])?(?:powershell|pwsh|cmd)(?:\\.exe)?(?:[^\\S\\r\\n]+(?:-(?!f(?:i(?:le?)?)?(?:[\\s:]|$))|/)[^\\s\"\\']+(?:[^\\S\\r\\n]+\\w+(?=[^\\S\\r\\n]+[-/\"\\']))?)*[^\\S\\r\\n]+[\"\\']?)?format-volume(?![\\w.\\\\/-])",
    "description": "format filesystem (Format-Volume)",
    "quote_masked": false
   },
   {
    "kind": "hardline",
    "pattern": "(?:\\r[^\\S\\r]*|(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+)(?:(?:[^\\s;&|\"\\'`]*[\\\\/])?(?:powershell|pwsh|cmd)(?:\\.exe)?(?:[^\\S\\r\\n]+(?:-(?!f(?:i(?:le?)?)?(?:[\\s:]|$))|/)[^\\s\"\\']+(?:[^\\S\\r\\n]+\\w+(?=[^\\S\\r\\n]+[-/\"\\']))?)*[^\\S\\r\\n]+[\"\\']?)?format(?:\\.com)?\\s+[a-z]:",
+   "pcre2": "(?:\\r[^\\S\\r]*|(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+)(?:(?:[^\\s;&|\"\\'`]*[\\\\/])?(?:powershell|pwsh|cmd)(?:\\.exe)?(?:[^\\S\\r\\n]+(?:-(?!f(?:i(?:le?)?)?(?:[\\s:]|$))|/)[^\\s\"\\']+(?:[^\\S\\r\\n]+\\w+(?=[^\\S\\r\\n]+[-/\"\\']))?)*[^\\S\\r\\n]+[\"\\']?)?format(?:\\.com)?\\s+[a-z]:",
    "description": "format drive (format.com)",
    "quote_masked": false
   },
   {
    "kind": "hardline",
    "pattern": "(?:\\r[^\\S\\r]*|(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+)(?:(?:[^\\s;&|\"\\'`]*[\\\\/])?(?:powershell|pwsh|cmd)(?:\\.exe)?(?:[^\\S\\r\\n]+(?:-(?!f(?:i(?:le?)?)?(?:[\\s:]|$))|/)[^\\s\"\\']+(?:[^\\S\\r\\n]+\\w+(?=[^\\S\\r\\n]+[-/\"\\']))?)*[^\\S\\r\\n]+[\"\\']?)?clear-disk(?![\\w.\\\\/-])(?!(?=(?:[^\\r\\n;&|\"\\'`(){}$@#]*[^\\r\\n;&|\"\\'`(){}$@#\\s,])?\\s+-whatif(?:\\s|[\"\\']?$))(?![^\\r\\n;&|\"\\'`(){}$@#]*-whatif:)(?![^\\r\\n;&|]*\\s(?:clear-disk|(?:restart|stop)-computer)(?![\\w.\\\\/-])))",
+   "pcre2": "(?:\\r[^\\S\\r]*|(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+)(?:(?:[^\\s;&|\"\\'`]*[\\\\/])?(?:powershell|pwsh|cmd)(?:\\.exe)?(?:[^\\S\\r\\n]+(?:-(?!f(?:i(?:le?)?)?(?:[\\s:]|$))|/)[^\\s\"\\']+(?:[^\\S\\r\\n]+\\w+(?=[^\\S\\r\\n]+[-/\"\\']))?)*[^\\S\\r\\n]+[\"\\']?)?clear-disk(?![\\w.\\\\/-])(?!(?=(?:[^\\r\\n;&|\"\\'`(){}$@#]*[^\\r\\n;&|\"\\'`(){}$@#\\s,])?\\s+-whatif(?:\\s|[\"\\']?$))(?![^\\r\\n;&|\"\\'`(){}$@#]*-whatif:)(?![^\\r\\n;&|]*\\s(?:clear-disk|(?:restart|stop)-computer)(?![\\w.\\\\/-])))",
    "description": "wipe disk (Clear-Disk)",
    "quote_masked": false
   },
   {
    "kind": "hardline",
    "pattern": "(?:\\r[^\\S\\r]*|(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+)(?:(?:[^\\s;&|\"\\'`]*[\\\\/])?(?:powershell|pwsh|cmd)(?:\\.exe)?(?:[^\\S\\r\\n]+(?:-(?!f(?:i(?:le?)?)?(?:[\\s:]|$))|/)[^\\s\"\\']+(?:[^\\S\\r\\n]+\\w+(?=[^\\S\\r\\n]+[-/\"\\']))?)*[^\\S\\r\\n]+[\"\\']?)?(?:remove-item|ri|rm|rd|rmdir|del|erase)\\b(?=[^\\r\\n;&|]*\\s(?:/s\\b|-r(?:e(?:c(?:u(?:r(?:s(?:e)?)?)?)?)?)?\\b))(?!(?!(?:[^\\r\\n;&|]*\\s)?(?:/s\\b|--(?:\\s|$)))(?:[^\\r\\n;&|#\"\\'`)]|\"[^\"\\n]*\"|\\'[^\\'\\n]*\\')*[^\\S\\r\\n]-inc[a-z]*(?::|\\s+)[\"\\']?(?=[^\\s,;&|\"\\'$`(){}@]*[^\\s,;&|\"\\'$`(){}@*?.])[^\\s,;&|\"\\'$`(){}@]+[\"\\']?(?!\\s*,)(?:[\\s;&|)]|$))[^\\r\\n;&|]*[\\s,](?:[\"\\'](?:[a-z]:/+(?:\\*(?:\\.\\*)?)?)[\"\\'](?:(?:\\.\\.?)?/)*(?:\\.\\.?)?(?:\\*(?:\\.\\*)?)?(?=\\s|$|[)`;|&<>])|[a-z]:/+(?:\\*(?:\\.\\*)?)?(?:\\s|$|[)`;|&\"\\'<>,]))",
+   "pcre2": "(?:\\r[^\\S\\r]*|(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+)(?:(?:[^\\s;&|\"\\'`]*[\\\\/])?(?:powershell|pwsh|cmd)(?:\\.exe)?(?:[^\\S\\r\\n]+(?:-(?!f(?:i(?:le?)?)?(?:[\\s:]|$))|/)[^\\s\"\\']+(?:[^\\S\\r\\n]+\\w+(?=[^\\S\\r\\n]+[-/\"\\']))?)*[^\\S\\r\\n]+[\"\\']?)?(?:remove-item|ri|rm|rd|rmdir|del|erase)\\b(?=[^\\r\\n;&|]*\\s(?:/s\\b|-r(?:e(?:c(?:u(?:r(?:s(?:e)?)?)?)?)?)?\\b))(?!(?!(?:[^\\r\\n;&|]*\\s)?(?:/s\\b|--(?:\\s|$)))(?:[^\\r\\n;&|#\"\\'`)]|\"[^\"\\n]*\"|\\'[^\\'\\n]*\\')*[^\\S\\r\\n]-inc[a-z]*(?::|\\s+)[\"\\']?(?=[^\\s,;&|\"\\'$`(){}@]*[^\\s,;&|\"\\'$`(){}@*?.])[^\\s,;&|\"\\'$`(){}@]+[\"\\']?(?!\\s*,)(?:[\\s;&|)]|$))[^\\r\\n;&|]*[\\s,](?:[\"\\'](?:[a-z]:/+(?:\\*(?:\\.\\*)?)?)[\"\\'](?:(?:\\.\\.?)?/)*(?:\\.\\.?)?(?:\\*(?:\\.\\*)?)?(?=\\s|$|[)`;|&<>])|[a-z]:/+(?:\\*(?:\\.\\*)?)?(?:\\s|$|[)`;|&\"\\'<>,]))",
    "description": "recursive delete of drive root",
    "quote_masked": false
   },
   {
    "kind": "hardline",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+rm\\s+(?!(?!(?:[^\\r\\n;&|]*\\s)?(?:/s\\b|--(?:\\s|$)))(?:[^\\r\\n;&|#\"\\'`)]|\"[^\"\\n]*\"|\\'[^\\'\\n]*\\')*[^\\S\\r\\n]-inc[a-z]*(?::|\\s+)[\"\\']?(?=[^\\s,;&|\"\\'$`(){}@]*[^\\s,;&|\"\\'$`(){}@*?.])[^\\s,;&|\"\\'$`(){}@]+[\"\\']?(?!\\s*,)(?:[\\s;&|)]|$))(?:-[^\\s]*\\s+)*(?:[\"\\'](?:[a-z]:/+(?:\\*(?:\\.\\*)?)?)[\"\\'](?:(?:\\.\\.?)?/)*(?:\\.\\.?)?(?:\\*(?:\\.\\*)?)?(?=\\s|$|[)`;|&<>])|[a-z]:/+(?:\\*(?:\\.\\*)?)?(?:\\s|$|[)`;|&<>]))",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+rm\\s+(?!(?!(?:[^\\r\\n;&|]*\\s)?(?:/s\\b|--(?:\\s|$)))(?:[^\\r\\n;&|#\"\\'`)]|\"[^\"\\n]*\"|\\'[^\\'\\n]*\\')*[^\\S\\r\\n]-inc[a-z]*(?::|\\s+)[\"\\']?(?=[^\\s,;&|\"\\'$`(){}@]*[^\\s,;&|\"\\'$`(){}@*?.])[^\\s,;&|\"\\'$`(){}@]+[\"\\']?(?!\\s*,)(?:[\\s;&|)]|$))(?:-[^\\s]*\\s+)*(?:[\"\\'](?:[a-z]:/+(?:\\*(?:\\.\\*)?)?)[\"\\'](?:(?:\\.\\.?)?/)*(?:\\.\\.?)?(?:\\*(?:\\.\\*)?)?(?=\\s|$|[)`;|&<>])|[a-z]:/+(?:\\*(?:\\.\\*)?)?(?:\\s|$|[)`;|&<>]))",
    "description": "recursive delete of drive root",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\brm\\s+(-[^\\s]*\\s+)*[\"\\']?(?:[a-z]:)?/",
+   "pcre2": "\\brm\\s+(-[^\\s]*\\s+)*[\"\\']?(?:[a-z]:)?/",
    "description": "delete in root path",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\brm\\s+-[^\\s]*r",
+   "pcre2": "\\brm\\s+-[^\\s]*r",
    "description": "recursive delete",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\brm\\s+--recursive\\b",
+   "pcre2": "\\brm\\s+--recursive\\b",
    "description": "recursive delete (long flag)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\brm\\s+(?!--(?:\\s|$))(?:(?!\\s--(?:\\s|$))[^\\n\"\\';|&])*\\s(?:-[a-z]*r[a-z]*\\b|--recursive\\b)",
+   "pcre2": "\\brm\\s+(?!--(?:\\s|$))(?:(?!\\s--(?:\\s|$))[^\\n\"\\';|&])*\\s(?:-[a-z]*r[a-z]*\\b|--recursive\\b)",
    "description": "recursive delete (flags after operands)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bcmd(?:\\.exe)?\\s+/(?:c|k)\\s+.*\\b(?:del|erase|rd|rmdir)\\b",
+   "pcre2": "\\bcmd(?:\\.exe)?\\s+/(?:c|k)\\s+.*\\b(?:del|erase|rd|rmdir)\\b",
    "description": "Windows cmd destructive delete",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(?:powershell|pwsh)(?:\\.exe)?\\b(?:\\s+-\\S+)*\\s+(?:-(?:command|c)\\s+)?[\"\\']?(?:remove-item|rmdir|erase|del|rd|ri|rm)\\b",
+   "pcre2": "\\b(?:powershell|pwsh)(?:\\.exe)?\\b(?:\\s+-\\S+)*\\s+(?:-(?:command|c)\\s+)?[\"\\']?(?:remove-item|rmdir|erase|del|rd|ri|rm)\\b",
    "description": "Windows PowerShell destructive delete",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|[;&|({`]|\\n(?![^\\S\\n]*+\\n)|(?:^|[;&|({`]|\\n(?![^\\S\\n]*+\\n))\\s*+(?:sudo|doas|env|exec|nohup|start|time|nice|command|xargs|wsl|busybox|timeout\\s+\\S+)(?:\\s+-\\S+(?:\\s+[^\\s;&|=-][^\\s=]*(?!\\S))?|\\s+\\w+=\\S*)*\\s|\\bcmd(?:\\.exe)?\\s+/[ck]\\s+[\\\"']?|(?:^|[;&|({`]|\\n(?![^\\S\\n]*+\\n))[^\\S\\n]*+ssh(?:[^\\S\\n]+-[^\\s;&|]+(?:[^\\S\\n]+[^\\s;&|-][^\\s;&|]*)?)*[^\\S\\n]+[^\\s;&|-][^\\s;&|]*[^\\S\\n]+[\\\"']?)\\s*+(?:[^\\s;&|\\\"'(){}\\x60]*[\\\\/])?(?:powershell|pwsh)(?:\\.exe)?(?=\\s)(?:\\s+-\\S+)*\\s+(?:\"[^\"\\n]*|\\'[^\\'\\n]*)[|;{(]\\s*(?:remove-item|rmdir|erase|del|rd|ri|rm)(?![\\w-])",
+   "pcre2": "(?:^|[;&|({`]|\\n(?![^\\S\\n]*+\\n)|(?:^|[;&|({`]|\\n(?![^\\S\\n]*+\\n))\\s*+(?:sudo|doas|env|exec|nohup|start|time|nice|command|xargs|wsl|busybox|timeout\\s+\\S+)(?:\\s+-\\S+(?:\\s+[^\\s;&|=-][^\\s=]*(?!\\S))?|\\s+\\w+=\\S*)*\\s|\\bcmd(?:\\.exe)?\\s+/[ck]\\s+[\\\"']?|(?:^|[;&|({`]|\\n(?![^\\S\\n]*+\\n))[^\\S\\n]*+ssh(?:[^\\S\\n]+-[^\\s;&|]+(?:[^\\S\\n]+[^\\s;&|-][^\\s;&|]*)?)*[^\\S\\n]+[^\\s;&|-][^\\s;&|]*[^\\S\\n]+[\\\"']?)\\s*+(?:[^\\s;&|\\\"'(){}\\x60]*[\\\\/])?(?:powershell|pwsh)(?:\\.exe)?(?=\\s)(?:\\s+-\\S+)*\\s+(?:\"[^\"\\n]*|\\'[^\\'\\n]*)[|;{(]\\s*(?:remove-item|rmdir|erase|del|rd|ri|rm)(?![\\w-])",
    "description": "Windows PowerShell destructive delete (later in the script)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(?:powershell|pwsh)(?:\\.exe)?\\b.*\\s-(?:encodedcommand|enc|e)\\b",
+   "pcre2": "\\b(?:powershell|pwsh)(?:\\.exe)?\\b.*\\s-(?:encodedcommand|enc|e)\\b",
    "description": "PowerShell encoded command execution",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bremove-item\\b[^\\n;|&]*\\s(?:-r(?:e(?:c(?:u(?:r(?:s(?:e)?)?)?)?)?)?\\b|-fo(?:r(?:c(?:e)?)?)?\\b)",
+   "pcre2": "\\bremove-item\\b[^\\n;|&]*\\s(?:-r(?:e(?:c(?:u(?:r(?:s(?:e)?)?)?)?)?)?\\b|-fo(?:r(?:c(?:e)?)?)?\\b)",
    "description": "PowerShell destructive delete (Remove-Item)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\|\\s*(?:remove-item|rmdir|erase|del|rd|ri|rm)(?![\\w-])[^\\n;|&]*\\s(?:-r(?:e(?:c(?:u(?:r(?:s(?:e)?)?)?)?)?)?\\b|-fo(?:r(?:c(?:e)?)?)?\\b)",
+   "pcre2": "\\|\\s*(?:remove-item|rmdir|erase|del|rd|ri|rm)(?![\\w-])[^\\n;|&]*\\s(?:-r(?:e(?:c(?:u(?:r(?:s(?:e)?)?)?)?)?)?\\b|-fo(?:r(?:c(?:e)?)?)?\\b)",
    "description": "PowerShell destructive delete (alias after pipe)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(?:del|erase|rd|rmdir)\\s+(?:/[a-z]\\s+)*/[sq]\\b",
+   "pcre2": "\\b(?:del|erase|rd|rmdir)\\s+(?:/[a-z]\\s+)*/[sq]\\b",
    "description": "Windows destructive delete (recursive/quiet switch)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(?:iwr|invoke-webrequest|invoke-restmethod|irm|curl|wget)\\b[^\\n]*\\|\\s*(?:iex|invoke-expression)\\b",
+   "pcre2": "\\b(?:iwr|invoke-webrequest|invoke-restmethod|irm|curl|wget)\\b[^\\n]*\\|\\s*(?:iex|invoke-expression)\\b",
    "description": "pipe remote content to PowerShell (iwr | iex)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(?:iex|invoke-expression)\\s*\\(\\s*(?:iwr|invoke-webrequest|invoke-restmethod|irm)\\b",
+   "pcre2": "\\b(?:iex|invoke-expression)\\s*\\(\\s*(?:iwr|invoke-webrequest|invoke-restmethod|irm)\\b",
    "description": "execute remote content via Invoke-Expression",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\btaskkill\\b[^\\n]*\\s/f\\b",
+   "pcre2": "\\btaskkill\\b[^\\n]*\\s/f\\b",
    "description": "force kill processes (taskkill /F)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bstop-process\\b[^\\n]*\\s-f(?:o(?:r(?:c(?:e)?)?)?)?\\b",
+   "pcre2": "\\bstop-process\\b[^\\n]*\\s-f(?:o(?:r(?:c(?:e)?)?)?)?\\b",
    "description": "force kill processes (Stop-Process -Force)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bformat-volume\\b",
+   "pcre2": "\\bformat-volume\\b",
    "description": "format filesystem (Format-Volume)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bclear-disk\\b",
+   "pcre2": "\\bclear-disk\\b",
    "description": "wipe disk (Clear-Disk)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bdiskpart\\b",
+   "pcre2": "\\bdiskpart\\b",
    "description": "disk partitioning (diskpart)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bformat(?:\\.com)?\\s+[a-z]:",
+   "pcre2": "\\bformat(?:\\.com)?\\s+[a-z]:",
    "description": "format drive (format.com)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bcipher\\s+/w\\b",
+   "pcre2": "\\bcipher\\s+/w\\b",
    "description": "wipe free space (cipher /w)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bicacls\\b[^\\n]*\\s/grant\\b[^\\n]*\\b(?:everyone|todos|jeder|tout\\s+le\\s+monde|\\*s-1-1-0)\\b",
+   "pcre2": "\\bicacls\\b[^\\n]*\\s/grant\\b[^\\n]*\\b(?:everyone|todos|jeder|tout\\s+le\\s+monde|\\*s-1-1-0)\\b",
    "description": "grant Everyone access (icacls)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bicacls\\b[^\\n]*\\s/reset\\b",
+   "pcre2": "\\bicacls\\b[^\\n]*\\s/reset\\b",
    "description": "reset ACLs recursively (icacls /reset)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bvssadmin\\b[^\\n]*\\bdelete\\s+shadows\\b",
+   "pcre2": "\\bvssadmin\\b[^\\n]*\\bdelete\\s+shadows\\b",
    "description": "delete volume shadow copies (vssadmin)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "wmic shadowcopy delete",
+   "pcre2": "wmic shadowcopy delete",
    "description": "delete volume shadow copies (wmic)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bwbadmin\\b[^\\n]*\\bdelete\\b",
+   "pcre2": "\\bwbadmin\\b[^\\n]*\\bdelete\\b",
    "description": "delete backups (wbadmin)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bbcdedit\\b[^\\n]*\\s/set\\b",
+   "pcre2": "\\bbcdedit\\b[^\\n]*\\s/set\\b",
    "description": "modify boot configuration (bcdedit /set)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\breg(?:\\.exe)?\\s+delete\\b",
+   "pcre2": "\\breg(?:\\.exe)?\\s+delete\\b",
    "description": "registry delete (reg delete)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bremove-itemproperty\\b[^\\n]*\\s-fo(?:r(?:c(?:e)?)?)?\\b",
+   "pcre2": "\\bremove-itemproperty\\b[^\\n]*\\s-fo(?:r(?:c(?:e)?)?)?\\b",
    "description": "registry value delete (Remove-ItemProperty -Force)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\breg(?:\\.exe)?\\s+(?:add|import|copy|restore|load|unload)\\b",
+   "pcre2": "\\breg(?:\\.exe)?\\s+(?:add|import|copy|restore|load|unload)\\b",
    "description": "registry write (reg add/import/copy/restore/load/unload)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bregedit(?:\\.exe)?\\s+[/-]s\\b",
+   "pcre2": "\\bregedit(?:\\.exe)?\\s+[/-]s\\b",
    "description": "registry write (regedit /s silent .reg import)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?<![\\w.])(?:sp|si|ni|set-item|new-item|md|mkdir)\\s(?:(?!(?<![\\w.])(?:sp|si|ni|set-item|new-item|md|mkdir)\\s)[^\\n;|&])*?(?:hk(?:cu|lm|cr|u|cc):|registry::)",
+   "pcre2": "(?<![\\w.])(?:sp|si|ni|set-item|new-item|md|mkdir)\\s(?:(?!(?<![\\w.])(?:sp|si|ni|set-item|new-item|md|mkdir)\\s)[^\\n;|&])*?(?:hk(?:cu|lm|cr|u|cc):|registry::)",
    "description": "registry write (sp/ni/Set-Item/New-Item on a registry path)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bsetx(?:\\.exe)?\\s+[^\\s;&|]",
+   "pcre2": "\\bsetx(?:\\.exe)?\\s+[^\\s;&|]",
    "description": "registry write (setx persistent environment variable)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(?:set|new)-itemproperty\\b",
+   "pcre2": "\\b(?:set|new)-itemproperty\\b",
    "description": "registry value write (Set-ItemProperty / New-ItemProperty)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bstop-service\\b[^\\n]*\\s-f(?:o(?:r(?:c(?:e)?)?)?)?\\b",
+   "pcre2": "\\bstop-service\\b[^\\n]*\\s-f(?:o(?:r(?:c(?:e)?)?)?)?\\b",
    "description": "force stop service (Stop-Service -Force)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bsc(?:\\.exe)?\\s+(?:stop|delete)\\b",
+   "pcre2": "\\bsc(?:\\.exe)?\\s+(?:stop|delete)\\b",
    "description": "stop/delete service (sc)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\busers[\\\\/][^\\\\/\\s]+[\\\\/]\\.ssh\\b",
+   "pcre2": "\\busers[\\\\/][^\\\\/\\s]+[\\\\/]\\.ssh\\b",
    "description": "access to SSH keys (Windows path)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bappdata[\\\\/](?:local|roaming)[\\\\/]hermes[^\\n]*\\.env\\b",
+   "pcre2": "\\bappdata[\\\\/](?:local|roaming)[\\\\/]hermes[^\\n]*\\.env\\b",
    "description": "access to Hermes secrets (Windows path)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bchmod\\s+(-[^\\s]*\\s+)*(777|666|o\\+[rwx]*w|a\\+[rwx]*w)\\b",
+   "pcre2": "\\bchmod\\s+(-[^\\s]*\\s+)*(777|666|o\\+[rwx]*w|a\\+[rwx]*w)\\b",
    "description": "world/other-writable permissions",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bchmod\\s+--recursive\\b.*(777|666|o\\+[rwx]*w|a\\+[rwx]*w)",
+   "pcre2": "\\bchmod\\s+--recursive\\b.*(777|666|o\\+[rwx]*w|a\\+[rwx]*w)",
    "description": "recursive world/other-writable (long flag)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bchown\\s+(-[^\\s]*)?R\\s+root",
+   "pcre2": "\\bchown\\s+(-[^\\s]*)?R\\s+root",
    "description": "recursive chown to root",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bchown\\s+--recur[a-z]*\\b.*root",
+   "pcre2": "\\bchown\\s+--recur[a-z]*\\b.*root",
    "description": "recursive chown to root (long flag)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+mkfs\\b",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+mkfs\\b",
    "description": "format filesystem",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+dd\\s+.*if=",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+dd\\s+.*if=",
    "description": "disk copy",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": ">\\s*/dev/sd",
+   "pcre2": ">\\s*/dev/sd",
    "description": "write to block device",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bDROP\\s+(TABLE|DATABASE)\\b",
+   "pcre2": "\\bDROP\\s+(TABLE|DATABASE)\\b",
    "description": "SQL DROP",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bDELETE\\s+FROM\\b(?!(?:(?!--|/\\*)(?:[^\\n;&|#<>\\'\"`$]|\\$(?![A-Za-z_0-9\\x80-\\U0010ffff]*\\$)))*\\bWHERE\\b)",
+   "pcre2": "\\bDELETE\\s+FROM\\b(?!(?:(?!--|/\\*)(?:[^\\n;&|#<>\\'\"`$]|\\$(?![A-Za-z_0-9\\x80-\\x{0010ffff}]*\\$)))*\\bWHERE\\b)",
    "description": "SQL DELETE without WHERE",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bTRUNCATE\\s+(TABLE)?\\s*\\w",
+   "pcre2": "\\bTRUNCATE\\s+(TABLE)?\\s*\\w",
    "description": "SQL TRUNCATE",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": ">\\s*(?:/etc/|/private/(?:etc|var|tmp|home)/)",
+   "pcre2": ">\\s*(?:/etc/|/private/(?:etc|var|tmp|home)/)",
    "description": "overwrite system config",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bsystemctl\\s+(-[^\\s]+\\s+)*(stop|restart|disable|mask)\\b",
+   "pcre2": "\\bsystemctl\\s+(-[^\\s]+\\s+)*(stop|restart|disable|mask)\\b",
    "description": "stop/restart system service",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bkill\\s+-9\\s+-1\\b",
+   "pcre2": "\\bkill\\s+-9\\s+-1\\b",
    "description": "kill all processes",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bpkill\\s+-9\\b",
+   "pcre2": "\\bpkill\\s+-9\\b",
    "description": "force kill processes",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bkillall\\s+(-[^\\s]*\\s+)*-(9|KILL|SIGKILL)\\b",
+   "pcre2": "\\bkillall\\s+(-[^\\s]*\\s+)*-(9|KILL|SIGKILL)\\b",
    "description": "force kill processes (killall -KILL)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bkillall\\s+(-[^\\s]*\\s+)*-s\\s+(KILL|SIGKILL|9)\\b",
+   "pcre2": "\\bkillall\\s+(-[^\\s]*\\s+)*-s\\s+(KILL|SIGKILL|9)\\b",
    "description": "force kill processes (killall -s KILL)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bkillall\\s+(-[^\\s]*\\s+)*-r\\b",
+   "pcre2": "\\bkillall\\s+(-[^\\s]*\\s+)*-r\\b",
    "description": "kill processes by regex (killall -r)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": ":\\(\\)\\s*\\{\\s*:\\s*\\|\\s*:\\s*&\\s*\\}\\s*;\\s*:",
+   "pcre2": ":\\(\\)\\s*\\{\\s*:\\s*\\|\\s*:\\s*&\\s*\\}\\s*;\\s*:",
    "description": "fork bomb",
    "quote_masked": true
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(curl|wget)\\b.*(?:\\|&?\\s*(?>(?>(?:[a-zA-Z]:)?(?:[.\\w~-]*+[/\\\\])*+)(?:sudo(?:\\s++(?>(?-i:-[^\\WugUCDhpRrtT\\d-]*+[ugUCDhpRrtT])\\s++[^\\s|;&<>]++|--(?:user|group|other-user|close-from|chdir|host|prompt|role|type|command-timeout|chroot)\\s++[^\\s|;&<>]++|-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|doas(?:\\s++(?>(?-i:-[^\\WuC\\d-]*+[uC])\\s++[^\\s|;&<>]++|-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|env(?:\\s++(?>(?-i:-[^\\WuCa\\d-]*+[uCa])\\s++[^\\s|;&<>]++|--(?:unset|chdir|argv0)\\s++[^\\s|;&<>]++|-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|exec(?:\\s++(?>(?-i:-[^\\Wa\\d-]*+[a])\\s++[^\\s|;&<>]++|-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|command(?:\\s++(?>-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|nohup(?:\\s++(?>-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|nice(?:\\s++(?>(?-i:-[^\\Wn\\d-]*+[n])\\s++[^\\s|;&<>]++|--(?:adjustment)\\s++[^\\s|;&<>]++|-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|time(?:\\s++(?>(?-i:-[^\\Wfo\\d-]*+[fo])\\s++[^\\s|;&<>]++|--(?:format|output)\\s++[^\\s|;&<>]++|-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|timeout(?:\\s++(?>(?-i:-[^\\Wsk\\d-]*+[sk])\\s++[^\\s|;&<>]++|--(?:signal|kill-after)\\s++[^\\s|;&<>]++|-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|stdbuf(?:\\s++(?>(?-i:-[^\\Wioe\\d-]*+[ioe])\\s++[^\\s|;&<>]++|--(?:input|output|error)\\s++[^\\s|;&<>]++|-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|busybox(?:\\s++(?>-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|setsid(?:\\s++(?>-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|ionice(?:\\s++(?>(?-i:-[^\\WcnpPu\\d-]*+[cnpPu])\\s++[^\\s|;&<>]++|--(?:class|classdata|pid|pgid|uid)\\s++[^\\s|;&<>]++|-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+)\\s++)*+|>\\(\\s*)['\\\"]?(?>(?:[a-zA-Z]:)?(?:[.\\w~-]*+[/\\\\])*+)(?:bash|sh|zsh|ksh|dash|fish|csh|tcsh|ash)(?:\\.exe)?(?=['\\\"\\s;&|<>)`]|$)",
+   "pcre2": "\\b(curl|wget)\\b.*(?:\\|&?\\s*(?>(?>(?:[a-zA-Z]:)?(?:[.\\w~-]*+[/\\\\])*+)(?:sudo(?:\\s++(?>(?-i:-[^\\WugUCDhpRrtT\\d-]*+[ugUCDhpRrtT])\\s++[^\\s|;&<>]++|--(?:user|group|other-user|close-from|chdir|host|prompt|role|type|command-timeout|chroot)\\s++[^\\s|;&<>]++|-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|doas(?:\\s++(?>(?-i:-[^\\WuC\\d-]*+[uC])\\s++[^\\s|;&<>]++|-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|env(?:\\s++(?>(?-i:-[^\\WuCa\\d-]*+[uCa])\\s++[^\\s|;&<>]++|--(?:unset|chdir|argv0)\\s++[^\\s|;&<>]++|-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|exec(?:\\s++(?>(?-i:-[^\\Wa\\d-]*+[a])\\s++[^\\s|;&<>]++|-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|command(?:\\s++(?>-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|nohup(?:\\s++(?>-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|nice(?:\\s++(?>(?-i:-[^\\Wn\\d-]*+[n])\\s++[^\\s|;&<>]++|--(?:adjustment)\\s++[^\\s|;&<>]++|-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|time(?:\\s++(?>(?-i:-[^\\Wfo\\d-]*+[fo])\\s++[^\\s|;&<>]++|--(?:format|output)\\s++[^\\s|;&<>]++|-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|timeout(?:\\s++(?>(?-i:-[^\\Wsk\\d-]*+[sk])\\s++[^\\s|;&<>]++|--(?:signal|kill-after)\\s++[^\\s|;&<>]++|-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|stdbuf(?:\\s++(?>(?-i:-[^\\Wioe\\d-]*+[ioe])\\s++[^\\s|;&<>]++|--(?:input|output|error)\\s++[^\\s|;&<>]++|-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|busybox(?:\\s++(?>-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|setsid(?:\\s++(?>-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+|ionice(?:\\s++(?>(?-i:-[^\\WcnpPu\\d-]*+[cnpPu])\\s++[^\\s|;&<>]++|--(?:class|classdata|pid|pgid|uid)\\s++[^\\s|;&<>]++|-[^\\s|;&<>]++|\\w++=[^\\s|;&<>]*+|(?:infinity|\\d++(?:\\.\\d++)?(?:e\\d++)?|\\.\\d++)[smhd]?(?=\\s)))*+)\\s++)*+|>\\(\\s*)['\\\"]?(?>(?:[a-zA-Z]:)?(?:[.\\w~-]*+[/\\\\])*+)(?:bash|sh|zsh|ksh|dash|fish|csh|tcsh|ash)(?:\\.exe)?(?=['\\\"\\s;&|<>)`]|$)",
    "description": "pipe remote content to shell",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?<![\\w.-])(?:bash|sh|zsh|ksh|dash)\\s+<\\s*<?\\s*\\(\\s*(curl|wget)\\b",
+   "pcre2": "(?<![\\w.-])(?:bash|sh|zsh|ksh|dash)\\s+<\\s*<?\\s*\\(\\s*(curl|wget)\\b",
    "description": "execute remote script via process substitution",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:source|\\.)\\s+<\\s*\\(\\s*(curl|wget)\\b",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:source|\\.)\\s+<\\s*\\(\\s*(curl|wget)\\b",
    "description": "execute remote script via process substitution",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:\\beval\\b|\\bsource\\b|\\.)\\s*[\"\\']?(?:\\$\\(\\s*|`\\s*)(?:curl|wget)\\b",
+   "pcre2": "(?:\\beval\\b|\\bsource\\b|\\.)\\s*[\"\\']?(?:\\$\\(\\s*|`\\s*)(?:curl|wget)\\b",
    "description": "execute remote content via command substitution",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(?:curl|wget)\\b.*(?:\\s-[a-z]*o|--output|>).*(?:;|&&|\\|\\||\\n)",
+   "pcre2": "\\b(?:curl|wget)\\b.*(?:\\s-[a-z]*o|--output|>).*(?:;|&&|\\|\\||\\n)",
    "description": "execute a just-downloaded file",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "[<>]&?\\s*/dev/(?:tcp|udp)/",
+   "pcre2": "[<>]&?\\s*/dev/(?:tcp|udp)/",
    "description": "reverse shell via /dev/tcp or /dev/udp redirect",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:\\S*/)?(?:nc|ncat|netcat)(?:\\.\\w+)?(?=[\\s<>]|&>)(?:[^\\n;&|#]|(?<!\\s)#|(?<=[<>])&|(?<![<>])&(?=>))*\\s[\"\\']?(?:(?-i:-[a-zA-Z]*[ec])\\b|--(?:sh-)?exec\\b)",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:\\S*/)?(?:nc|ncat|netcat)(?:\\.\\w+)?(?=[\\s<>]|&>)(?:[^\\n;&|#]|(?<!\\s)#|(?<=[<>])&|(?<![<>])&(?=>))*\\s[\"\\']?(?:(?-i:-[a-zA-Z]*[ec])\\b|--(?:sh-)?exec\\b)",
    "description": "reverse shell via netcat -e/-c",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:\\S*/)?socat(?:\\.\\w+)?(?=[\\s<>]|&>)(?:[^\\n;&|#]|(?<!\\s)#|(?<=[<>])&|(?<![<>])&(?=>))*\\b(?:exec|system):",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:\\S*/)?socat(?:\\.\\w+)?(?=[\\s<>]|&>)(?:[^\\n;&|#]|(?<!\\s)#|(?<=[<>])&|(?<![<>])&(?=>))*\\b(?:exec|system):",
    "description": "reverse shell via socat EXEC:/SYSTEM:",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?<![\\d.])(?:169\\.254\\.169\\.254|100\\.100\\.100\\.200)(?![\\d.])|(?<![\\w.-])metadata\\.google\\.internal(?![\\w.-])|fd00:ec2::254",
+   "pcre2": "(?<![\\d.])(?:169\\.254\\.169\\.254|100\\.100\\.100\\.200)(?![\\d.])|(?<![\\w.-])metadata\\.google\\.internal(?![\\w.-])|fd00:ec2::254",
    "description": "cloud metadata endpoint access (instance credentials)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(base64|base32|base16)\\s+(?:-[dD]|--decode)\\b.*\\|\\s*\\b(?:bash|sh|zsh|ksh|dash)\\b",
+   "pcre2": "\\b(base64|base32|base16)\\s+(?:-[dD]|--decode)\\b.*\\|\\s*\\b(?:bash|sh|zsh|ksh|dash)\\b",
    "description": "pipe decoded content to shell (possible command obfuscation)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bxxd\\s+-r\\b.*\\|\\s*\\b(?:bash|sh|zsh|ksh|dash)\\b",
+   "pcre2": "\\bxxd\\s+-r\\b.*\\|\\s*\\b(?:bash|sh|zsh|ksh|dash)\\b",
    "description": "pipe xxd-decoded content to shell (possible command obfuscation)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\becho\\b[^|]*\\|\\s*\\btr\\b[^|]*\\|\\s*\\b(?:bash|sh|zsh|ksh|dash)\\b",
+   "pcre2": "\\becho\\b[^|]*\\|\\s*\\btr\\b[^|]*\\|\\s*\\b(?:bash|sh|zsh|ksh|dash)\\b",
    "description": "pipe tr-transformed output to shell (possible command obfuscation)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bopenssl\\b.*\\b(?:base64|enc)\\b[^|]*\\s+-[dD]\\b[^|]*\\|\\s*\\b(?:bash|sh|zsh|ksh|dash)\\b",
+   "pcre2": "\\bopenssl\\b.*\\b(?:base64|enc)\\b[^|]*\\s+-[dD]\\b[^|]*\\|\\s*\\b(?:bash|sh|zsh|ksh|dash)\\b",
    "description": "pipe openssl-decoded content to shell (possible command obfuscation)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?<!\\S)(?:(?-i:-[a-zA-Z]*[dFT])|--data(?:-binary|-raw|-urlencode|-ascii)?|--form(?:-string)?|--upload-file|--json|--post-(?:data|file)|--body-(?:data|file))(?:[\\s=]+|(?=[@\"\\'$]))(?:\"[^\"]*(?:\\$\\{?\\w*(?:key|token|secret|passwd|password|credential)\\w*\\}?|(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b|(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*\\.env(?:\\.[^/\\s\"\\'`]+)?)(?![\\w-])|(?:~|\\$home|\\$\\{home\\})/\\.(?:aws/credentials|git-credentials|config/gh/hosts\\.yml|docker/config\\.json|kube/config)\\b|/etc/(?:shadow|passwd)\\b|\\bid_(?:rsa|ed25519|ecdsa|dsa)\\b))|\\'[^\\']*(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b|(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*\\.env(?:\\.[^/\\s\"\\'`]+)?)(?![\\w-])|(?:~|\\$home|\\$\\{home\\})/\\.(?:aws/credentials|git-credentials|config/gh/hosts\\.yml|docker/config\\.json|kube/config)\\b|/etc/(?:shadow|passwd)\\b|\\bid_(?:rsa|ed25519|ecdsa|dsa)\\b)|\\$\\([^)]*(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b|(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*\\.env(?:\\.[^/\\s\"\\'`]+)?)(?![\\w-])|(?:~|\\$home|\\$\\{home\\})/\\.(?:aws/credentials|git-credentials|config/gh/hosts\\.yml|docker/config\\.json|kube/config)\\b|/etc/(?:shadow|passwd)\\b|\\bid_(?:rsa|ed25519|ecdsa|dsa)\\b)|\\S*?(?:\\$\\{?\\w*(?:key|token|secret|passwd|password|credential)\\w*\\}?|(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b|(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*\\.env(?:\\.[^/\\s\"\\'`]+)?)(?![\\w-])|(?:~|\\$home|\\$\\{home\\})/\\.(?:aws/credentials|git-credentials|config/gh/hosts\\.yml|docker/config\\.json|kube/config)\\b|/etc/(?:shadow|passwd)\\b|\\bid_(?:rsa|ed25519|ecdsa|dsa)\\b)))",
+   "pcre2": "(?<!\\S)(?:(?-i:-[a-zA-Z]*[dFT])|--data(?:-binary|-raw|-urlencode|-ascii)?|--form(?:-string)?|--upload-file|--json|--post-(?:data|file)|--body-(?:data|file))(?:[\\s=]+|(?=[@\"\\'$]))(?:\"[^\"]*(?:\\$\\{?\\w*(?:key|token|secret|passwd|password|credential)\\w*\\}?|(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b|(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*\\.env(?:\\.[^/\\s\"\\'`]+)?)(?![\\w-])|(?:~|\\$home|\\$\\{home\\})/\\.(?:aws/credentials|git-credentials|config/gh/hosts\\.yml|docker/config\\.json|kube/config)\\b|/etc/(?:shadow|passwd)\\b|\\bid_(?:rsa|ed25519|ecdsa|dsa)\\b))|\\'[^\\']*(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b|(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*\\.env(?:\\.[^/\\s\"\\'`]+)?)(?![\\w-])|(?:~|\\$home|\\$\\{home\\})/\\.(?:aws/credentials|git-credentials|config/gh/hosts\\.yml|docker/config\\.json|kube/config)\\b|/etc/(?:shadow|passwd)\\b|\\bid_(?:rsa|ed25519|ecdsa|dsa)\\b)|\\$\\([^)]*(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b|(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*\\.env(?:\\.[^/\\s\"\\'`]+)?)(?![\\w-])|(?:~|\\$home|\\$\\{home\\})/\\.(?:aws/credentials|git-credentials|config/gh/hosts\\.yml|docker/config\\.json|kube/config)\\b|/etc/(?:shadow|passwd)\\b|\\bid_(?:rsa|ed25519|ecdsa|dsa)\\b)|\\S*?(?:\\$\\{?\\w*(?:key|token|secret|passwd|password|credential)\\w*\\}?|(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b|(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*\\.env(?:\\.[^/\\s\"\\'`]+)?)(?![\\w-])|(?:~|\\$home|\\$\\{home\\})/\\.(?:aws/credentials|git-credentials|config/gh/hosts\\.yml|docker/config\\.json|kube/config)\\b|/etc/(?:shadow|passwd)\\b|\\bid_(?:rsa|ed25519|ecdsa|dsa)\\b)))",
    "description": "upload a secret or credential file via curl/wget (possible exfiltration)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b|(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*\\.env(?:\\.[^/\\s\"\\'`]+)?)(?![\\w-])|(?:~|\\$home|\\$\\{home\\})/\\.(?:aws/credentials|git-credentials|config/gh/hosts\\.yml|docker/config\\.json|kube/config)\\b|/etc/(?:shadow|passwd)\\b|\\bid_(?:rsa|ed25519|ecdsa|dsa)\\b)[^|;&\\n]*\\|[^;&|\\n]*\\b(?:curl|wget)\\b[^;&|\\n]*(?<!\\S)(?:(?-i:-[a-zA-Z]*[dFT])|--data(?:-binary|-raw|-urlencode|-ascii)?|--form(?:-string)?|--upload-file|--json|--post-(?:data|file)|--body-(?:data|file))",
+   "pcre2": "(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b|(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*\\.env(?:\\.[^/\\s\"\\'`]+)?)(?![\\w-])|(?:~|\\$home|\\$\\{home\\})/\\.(?:aws/credentials|git-credentials|config/gh/hosts\\.yml|docker/config\\.json|kube/config)\\b|/etc/(?:shadow|passwd)\\b|\\bid_(?:rsa|ed25519|ecdsa|dsa)\\b)[^|;&\\n]*\\|[^;&|\\n]*\\b(?:curl|wget)\\b[^;&|\\n]*(?<!\\S)(?:(?-i:-[a-zA-Z]*[dFT])|--data(?:-binary|-raw|-urlencode|-ascii)?|--form(?:-string)?|--upload-file|--json|--post-(?:data|file)|--body-(?:data|file))",
    "description": "pipe a credential file into a curl/wget upload (possible exfiltration)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "[\\u200b\\u200c\\u200e\\u200f\\u202a-\\u202e\\u2060-\\u2064\\u2066-\\u2069\\ufeff\\u180e\\U000e0000-\\U000e007f]|(?<![\\U0001F000-\\U0001FAFF\\u2600-\\u27BF\\ufe0f])\\u200d|\\u200d(?![\\U0001F000-\\U0001FAFF\\u2600-\\u27BF])",
+   "pcre2": "[\\x{200b}\\x{200c}\\x{200e}\\x{200f}\\x{202a}-\\x{202e}\\x{2060}-\\x{2064}\\x{2066}-\\x{2069}\\x{feff}\\x{180e}\\x{000e0000}-\\x{000e007f}]|(?<![\\x{0001F000}-\\x{0001FAFF}\\x{2600}-\\x{27BF}\\x{fe0f}])\\x{200d}|\\x{200d}(?![\\x{0001F000}-\\x{0001FAFF}\\x{2600}-\\x{27BF}])",
    "description": "invisible or bidirectional Unicode control character (possible obfuscation)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\btee\\b.*[\"\\']?(?:(?:/etc/|/private/(?:etc|var|tmp|home)/)|/dev/sd|(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?config\\.yaml\\b|(?:~|\\$home|\\$\\{home\\})/(?:\\.bashrc|\\.zshrc|\\.profile|\\.bash_profile|\\.zprofile)\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b)",
+   "pcre2": "\\btee\\b.*[\"\\']?(?:(?:/etc/|/private/(?:etc|var|tmp|home)/)|/dev/sd|(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?config\\.yaml\\b|(?:~|\\$home|\\$\\{home\\})/(?:\\.bashrc|\\.zshrc|\\.profile|\\.bash_profile|\\.zprofile)\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b)",
    "description": "overwrite system file via tee",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": ">>?\\s*[\"\\']?(?:(?:/etc/|/private/(?:etc|var|tmp|home)/)|/dev/sd|(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?config\\.yaml\\b|(?:~|\\$home|\\$\\{home\\})/(?:\\.bashrc|\\.zshrc|\\.profile|\\.bash_profile|\\.zprofile)\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b)",
+   "pcre2": ">>?\\s*[\"\\']?(?:(?:/etc/|/private/(?:etc|var|tmp|home)/)|/dev/sd|(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?config\\.yaml\\b|(?:~|\\$home|\\$\\{home\\})/(?:\\.bashrc|\\.zshrc|\\.profile|\\.bash_profile|\\.zprofile)\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b)",
    "description": "overwrite system file via redirection",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\btee\\b.*[\"\\']?(?:(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*\\.env(?:\\.[^/\\s\"\\'`]+)?)|(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*config\\.yaml))[\"\\']?(?=[\\s;&|<>\"\\']|$)",
+   "pcre2": "\\btee\\b.*[\"\\']?(?:(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*\\.env(?:\\.[^/\\s\"\\'`]+)?)|(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*config\\.yaml))[\"\\']?(?=[\\s;&|<>\"\\']|$)",
    "description": "overwrite project env/config via tee",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": ">>?\\s*[\"\\']?(?:(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*\\.env(?:\\.[^/\\s\"\\'`]+)?)|(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*config\\.yaml))[\"\\']?(?=[\\s;&|<>\"\\']|$)",
+   "pcre2": ">>?\\s*[\"\\']?(?:(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*\\.env(?:\\.[^/\\s\"\\'`]+)?)|(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*config\\.yaml))[\"\\']?(?=[\\s;&|<>\"\\']|$)",
    "description": "overwrite project env/config via redirection",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bxargs\\s+.*\\brm\\b",
+   "pcre2": "\\bxargs\\s+.*\\brm\\b",
    "description": "xargs with rm",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bfind\\b.*-exec(?:dir)?\\s+(/\\S*/)?rm\\b",
+   "pcre2": "\\bfind\\b.*-exec(?:dir)?\\s+(/\\S*/)?rm\\b",
    "description": "find -exec/-execdir rm",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+find\\s[^;|&\\n]*(?<!\\S)-(?:\\{[^}\\s]*(?:delete|exec(?:dir)?)[^}\\s]*\\}|(?:del(?:ete?)?|exec(?:dir)?)[*?\\[])",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+find\\s[^;|&\\n]*(?<!\\S)-(?:\\{[^}\\s]*(?:delete|exec(?:dir)?)[^}\\s]*\\}|(?:del(?:ete?)?|exec(?:dir)?)[*?\\[])",
    "description": "find dynamic shell word may expand to destructive flag",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bfind\\b.*-delete\\b",
+   "pcre2": "\\bfind\\b.*-delete\\b",
    "description": "find -delete",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(?:rg|sort|ag|man)\\b[^;|&\\n]*(?<!\\S)--(?:pre|hostname-bin|compress-program|pager|html)(?:\\{|[*?\\[])",
+   "pcre2": "\\b(?:rg|sort|ag|man)\\b[^;|&\\n]*(?<!\\S)--(?:pre|hostname-bin|compress-program|pager|html)(?:\\{|[*?\\[])",
    "description": "dynamic shell word may expand to arbitrary program execution flag",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bhermes\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*gateway\\s+(stop|restart)\\b",
+   "pcre2": "\\bhermes\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*gateway\\s+(stop|restart)\\b",
    "description": "stop/restart hermes gateway (kills running agents)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bhermes\\s+update\\b",
+   "pcre2": "\\bhermes\\s+update\\b",
    "description": "hermes update (restarts gateway, kills running agents)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bdocker\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*(?:-h|--host)[=\\s]+\\S+",
+   "pcre2": "\\bdocker\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*(?:-h|--host)[=\\s]+\\S+",
    "description": "docker with remote daemon redirect (-H/--host)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bdocker\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*(?:-c|--context)[=\\s]+\\S+",
+   "pcre2": "\\bdocker\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*(?:-c|--context)[=\\s]+\\S+",
    "description": "docker with daemon redirect (--context: alternate daemon)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bdocker\\s+context\\s+use\\b",
+   "pcre2": "\\bdocker\\s+context\\s+use\\b",
    "description": "docker context use (switches default daemon for future commands)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bpodman\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*(?:--url|--connection|--identity)[=\\s]+\\S+",
+   "pcre2": "\\bpodman\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*(?:--url|--connection|--identity)[=\\s]+\\S+",
    "description": "podman with remote daemon redirect (--url/--connection/--identity)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bpodman\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*(?:-r\\b|--remote\\b)",
+   "pcre2": "\\bpodman\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*(?:-r\\b|--remote\\b)",
    "description": "podman remote mode (-r/--remote: remote daemon)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(?:docker_host|docker_context|container_host|container_connection)=\\S+",
+   "pcre2": "\\b(?:docker_host|docker_context|container_host|container_connection)=\\S+",
    "description": "docker/podman daemon redirect via environment (DOCKER_HOST/CONTAINER_HOST)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bdocker(?:-compose|\\s+compose)\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*(restart|stop|kill|down)\\b",
+   "pcre2": "\\bdocker(?:-compose|\\s+compose)\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*(restart|stop|kill|down)\\b",
    "description": "docker compose restart/stop/kill/down (container lifecycle)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bdocker\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*(?:container\\s+)?(restart|stop|kill)\\b",
+   "pcre2": "\\bdocker\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*(?:container\\s+)?(restart|stop|kill)\\b",
    "description": "docker restart/stop/kill (container lifecycle)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(?:docker|podman)\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*(?:rm|container\\s+(?:rm|remove))\\b",
+   "pcre2": "\\b(?:docker|podman)\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*(?:rm|container\\s+(?:rm|remove))\\b",
    "description": "docker/podman rm (container destruction)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bdocker(?:-compose|\\s+compose)\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*rm\\b",
+   "pcre2": "\\bdocker(?:-compose|\\s+compose)\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*rm\\b",
    "description": "docker compose rm (container destruction)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(?:docker|podman)\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*volume\\s+(?:rm|remove|prune)\\b",
+   "pcre2": "\\b(?:docker|podman)\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*volume\\s+(?:rm|remove|prune)\\b",
    "description": "docker/podman volume rm/prune (volume data destruction)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(?:docker|podman)\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*(?:container\\s+prune|system\\s+(?:prune|reset))\\b",
+   "pcre2": "\\b(?:docker|podman)\\s+(?:-\\S++(?:\\s++(?!-\\S)\\S++)?\\s++)*(?:container\\s+prune|system\\s+(?:prune|reset))\\b",
    "description": "docker/podman container/system prune, podman system reset (deletes stopped containers and unused data)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "gateway\\s+run\\b.*(&\\s*$|&\\s*;|\\bdisown\\b|\\bsetsid\\b)",
+   "pcre2": "gateway\\s+run\\b.*(&\\s*$|&\\s*;|\\bdisown\\b|\\bsetsid\\b)",
    "description": "start gateway outside systemd (use 'systemctl --user restart hermes-gateway')",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bnohup\\b.*gateway\\s+run\\b",
+   "pcre2": "\\bnohup\\b.*gateway\\s+run\\b",
    "description": "start gateway outside systemd (use 'systemctl --user restart hermes-gateway')",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(pkill|killall)\\b.*\\b(hermes|gateway|cli\\.py)\\b",
+   "pcre2": "\\b(pkill|killall)\\b.*\\b(hermes|gateway|cli\\.py)\\b",
    "description": "kill hermes/gateway process (self-termination)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bkill\\b.*\\$\\(\\s*(pgrep|pidof)\\b",
+   "pcre2": "\\bkill\\b.*\\$\\(\\s*(pgrep|pidof)\\b",
    "description": "kill process via pgrep/pidof expansion (self-termination)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bkill\\b.*`\\s*(pgrep|pidof)\\b",
+   "pcre2": "\\bkill\\b.*`\\s*(pgrep|pidof)\\b",
    "description": "kill process via backtick pgrep/pidof expansion (self-termination)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\A(?=[\\s\\S]*\\blaunchctl\\s+(?:stop|kickstart|bootout|unload|kill|disable|remove)\\b)(?=[\\s\\S]*\\b(?:hermes|ai\\.hermes)\\b)",
+   "pcre2": "\\A(?=[\\s\\S]*\\blaunchctl\\s+(?:stop|kickstart|bootout|unload|kill|disable|remove)\\b)(?=[\\s\\S]*\\b(?:hermes|ai\\.hermes)\\b)",
    "description": "stop/restart hermes launchd service (kills running agents)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(cp|mv|install)\\b.*\\s(?:/etc/|/private/(?:etc|var|tmp|home)/)",
+   "pcre2": "\\b(cp|mv|install)\\b.*\\s(?:/etc/|/private/(?:etc|var|tmp|home)/)",
    "description": "copy/move file into system config path",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(cp|mv|install)\\b.*\\s[\"\\']?(?:(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*\\.env(?:\\.[^/\\s\"\\'`]+)?)|(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*config\\.yaml))[\"\\']?(?:\\s*(?:&&|\\|\\||;).*)?$",
+   "pcre2": "\\b(cp|mv|install)\\b.*\\s[\"\\']?(?:(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*\\.env(?:\\.[^/\\s\"\\'`]+)?)|(?:(?:/|\\.{1,2}/)?(?:[^\\s/\"\\'`]+/)*config\\.yaml))[\"\\']?(?:\\s*(?:&&|\\|\\||;).*)?$",
    "description": "overwrite project env/config file",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(cp|mv|install)\\b.*\\s[\"\\']?(?:(?:/etc/|/private/(?:etc|var|tmp|home)/)|/dev/sd|(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?config\\.yaml\\b|(?:~|\\$home|\\$\\{home\\})/(?:\\.bashrc|\\.zshrc|\\.profile|\\.bash_profile|\\.zprofile)\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b)[^\\s\"\\']*[\"\\']?(?:\\s*(?:&&|\\|\\||;).*)?$",
+   "pcre2": "\\b(cp|mv|install)\\b.*\\s[\"\\']?(?:(?:/etc/|/private/(?:etc|var|tmp|home)/)|/dev/sd|(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?config\\.yaml\\b|(?:~|\\$home|\\$\\{home\\})/(?:\\.bashrc|\\.zshrc|\\.profile|\\.bash_profile|\\.zprofile)\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b)[^\\s\"\\']*[\"\\']?(?:\\s*(?:&&|\\|\\||;).*)?$",
    "description": "copy/move file into sensitive credential/SSH/shell-rc path",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:touch|mkdir)\\s(?:[^\\n;&|]*\\s)?(?:(?<!\\s-r\\s)(?<!\\s--reference\\s)|(?<=\\s--\\s-r\\s)|(?<=\\s--\\s--reference\\s))[\"\\']?(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh|(?:~|\\$home|\\$\\{home\\})/(?:\\.bashrc|\\.zshrc|\\.profile|\\.bash_profile|\\.zprofile)\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?config\\.yaml\\b)(?=[\"\\'\\s;&|)`<>]|$))",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:touch|mkdir)\\s(?:[^\\n;&|]*\\s)?(?:(?<!\\s-r\\s)(?<!\\s--reference\\s)|(?<=\\s--\\s-r\\s)|(?<=\\s--\\s--reference\\s))[\"\\']?(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh|(?:~|\\$home|\\$\\{home\\})/(?:\\.bashrc|\\.zshrc|\\.profile|\\.bash_profile|\\.zprofile)\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?config\\.yaml\\b)(?=[\"\\'\\s;&|)`<>]|$))",
    "description": "create a file in a sensitive credential/SSH/shell-rc path",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+ln\\s[^\\n;&|]*\\s[\"\\']?(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh|(?:~|\\$home|\\$\\{home\\})/(?:\\.bashrc|\\.zshrc|\\.profile|\\.bash_profile|\\.zprofile)\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?config\\.yaml\\b)(?=[\"\\'\\s;&|)`<>]|$))[^\\s\"\\'<>;&|)`]*+[\"\\']?(?:\\s*+\\d*+[<>]++&?\\s*+[^\\s<>;&|)`]*+)*+\\s*+(?:[\\n;&|)`]|$)",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+ln\\s[^\\n;&|]*\\s[\"\\']?(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh|(?:~|\\$home|\\$\\{home\\})/(?:\\.bashrc|\\.zshrc|\\.profile|\\.bash_profile|\\.zprofile)\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?config\\.yaml\\b)(?=[\"\\'\\s;&|)`<>]|$))[^\\s\"\\'<>;&|)`]*+[\"\\']?(?:\\s*+\\d*+[<>]++&?\\s*+[^\\s<>;&|)`]*+)*+\\s*+(?:[\\n;&|)`]|$)",
    "description": "link a file into a sensitive credential/SSH/shell-rc path",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:rm|unlink|shred|truncate)\\b[^;|&\\n]*\\s[\"\\']?(?:(?:~/\\.hermes|(?:\\$home|\\$\\{home\\})/\\.hermes|(?:\\$hermes_home|\\$\\{hermes_home\\}))/(?:state\\.db(?:-wal|-shm|-journal)?|sessions(?:/[^\\s\"\\'`;|&<>()]*)?|browser\\-profile(?:/[^\\s\"\\'`;|&<>()]*)?|webapp(?:/[^\\s\"\\'`;|&<>()]*)?|mcp\\-tokens(?:/[^\\s\"\\'`;|&<>()]*)?|vault(?:/[^\\s\"\\'`;|&<>()]*)?|pairing(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/pairing(?:/[^\\s\"\\'`;|&<>()]*)?|whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|backend_migration(?:/[^\\s\"\\'`;|&<>()]*)?)[\"\\']?(?=[\\s\"\\'`;|&<>()]|$)|(?:~/\\.hermes|(?:\\$home|\\$\\{home\\})/\\.hermes|(?:\\$hermes_home|\\$\\{hermes_home\\}))/?\\*?[\"\\']?(?=[\\s\"\\'`;|&<>()]|$))",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:rm|unlink|shred|truncate)\\b[^;|&\\n]*\\s[\"\\']?(?:(?:~/\\.hermes|(?:\\$home|\\$\\{home\\})/\\.hermes|(?:\\$hermes_home|\\$\\{hermes_home\\}))/(?:state\\.db(?:-wal|-shm|-journal)?|sessions(?:/[^\\s\"\\'`;|&<>()]*)?|browser\\-profile(?:/[^\\s\"\\'`;|&<>()]*)?|webapp(?:/[^\\s\"\\'`;|&<>()]*)?|mcp\\-tokens(?:/[^\\s\"\\'`;|&<>()]*)?|vault(?:/[^\\s\"\\'`;|&<>()]*)?|pairing(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/pairing(?:/[^\\s\"\\'`;|&<>()]*)?|whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|backend_migration(?:/[^\\s\"\\'`;|&<>()]*)?)[\"\\']?(?=[\\s\"\\'`;|&<>()]|$)|(?:~/\\.hermes|(?:\\$home|\\$\\{home\\})/\\.hermes|(?:\\$hermes_home|\\$\\{hermes_home\\}))/?\\*?[\"\\']?(?=[\\s\"\\'`;|&<>()]|$))",
    "description": "delete/move/wipe Hermes home or session store",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+mv\\b[^;|&\\n]*\\s[\"\\']?(?:(?:~/\\.hermes|(?:\\$home|\\$\\{home\\})/\\.hermes|(?:\\$hermes_home|\\$\\{hermes_home\\}))/(?:state\\.db(?:-wal|-shm|-journal)?|sessions(?:/[^\\s\"\\'`;|&<>()]*)?|browser\\-profile(?:/[^\\s\"\\'`;|&<>()]*)?|webapp(?:/[^\\s\"\\'`;|&<>()]*)?|mcp\\-tokens(?:/[^\\s\"\\'`;|&<>()]*)?|vault(?:/[^\\s\"\\'`;|&<>()]*)?|pairing(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/pairing(?:/[^\\s\"\\'`;|&<>()]*)?|whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|backend_migration(?:/[^\\s\"\\'`;|&<>()]*)?)[\"\\']?(?=[\\s\"\\'`;|&<>()]|$)|(?:~/\\.hermes|(?:\\$home|\\$\\{home\\})/\\.hermes|(?:\\$hermes_home|\\$\\{hermes_home\\}))/?\\*?[\"\\']?(?=[\\s\"\\'`;|&<>()]|$)(?=\\s+[^\\s;|&<>]))",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+mv\\b[^;|&\\n]*\\s[\"\\']?(?:(?:~/\\.hermes|(?:\\$home|\\$\\{home\\})/\\.hermes|(?:\\$hermes_home|\\$\\{hermes_home\\}))/(?:state\\.db(?:-wal|-shm|-journal)?|sessions(?:/[^\\s\"\\'`;|&<>()]*)?|browser\\-profile(?:/[^\\s\"\\'`;|&<>()]*)?|webapp(?:/[^\\s\"\\'`;|&<>()]*)?|mcp\\-tokens(?:/[^\\s\"\\'`;|&<>()]*)?|vault(?:/[^\\s\"\\'`;|&<>()]*)?|pairing(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/pairing(?:/[^\\s\"\\'`;|&<>()]*)?|whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|backend_migration(?:/[^\\s\"\\'`;|&<>()]*)?)[\"\\']?(?=[\\s\"\\'`;|&<>()]|$)|(?:~/\\.hermes|(?:\\$home|\\$\\{home\\})/\\.hermes|(?:\\$hermes_home|\\$\\{hermes_home\\}))/?\\*?[\"\\']?(?=[\\s\"\\'`;|&<>()]|$)(?=\\s+[^\\s;|&<>]))",
    "description": "delete/move/wipe Hermes home or session store",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:cp|install|rsync)\\b[^;|&\\n]*\\s[\"\\']?(?:~/\\.hermes|(?:\\$home|\\$\\{home\\})/\\.hermes|(?:\\$hermes_home|\\$\\{hermes_home\\}))/(?:state\\.db(?:-wal|-shm|-journal)?|sessions/?|browser\\-profile(?:/[^\\s\"\\'`;|&<>()]*)?|webapp(?:/[^\\s\"\\'`;|&<>()]*)?|mcp\\-tokens(?:/[^\\s\"\\'`;|&<>()]*)?|vault(?:/[^\\s\"\\'`;|&<>()]*)?|pairing(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/pairing(?:/[^\\s\"\\'`;|&<>()]*)?|whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|backend_migration(?:/[^\\s\"\\'`;|&<>()]*)?)[\"\\']?(?=[\\s\"\\'`;|&<>()]|$)(?=\\s*(?:$|[;&|#<>\\n]|\\d+[<>]))",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:cp|install|rsync)\\b[^;|&\\n]*\\s[\"\\']?(?:~/\\.hermes|(?:\\$home|\\$\\{home\\})/\\.hermes|(?:\\$hermes_home|\\$\\{hermes_home\\}))/(?:state\\.db(?:-wal|-shm|-journal)?|sessions/?|browser\\-profile(?:/[^\\s\"\\'`;|&<>()]*)?|webapp(?:/[^\\s\"\\'`;|&<>()]*)?|mcp\\-tokens(?:/[^\\s\"\\'`;|&<>()]*)?|vault(?:/[^\\s\"\\'`;|&<>()]*)?|pairing(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/pairing(?:/[^\\s\"\\'`;|&<>()]*)?|whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|backend_migration(?:/[^\\s\"\\'`;|&<>()]*)?)[\"\\']?(?=[\\s\"\\'`;|&<>()]|$)(?=\\s*(?:$|[;&|#<>\\n]|\\d+[<>]))",
    "description": "overwrite Hermes session/credential store",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+dd\\b[^;|&\\n]*\\bof=[\"\\']?(?:~/\\.hermes|(?:\\$home|\\$\\{home\\})/\\.hermes|(?:\\$hermes_home|\\$\\{hermes_home\\}))/(?:state\\.db(?:-wal|-shm|-journal)?|sessions/?|browser\\-profile(?:/[^\\s\"\\'`;|&<>()]*)?|webapp(?:/[^\\s\"\\'`;|&<>()]*)?|mcp\\-tokens(?:/[^\\s\"\\'`;|&<>()]*)?|vault(?:/[^\\s\"\\'`;|&<>()]*)?|pairing(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/pairing(?:/[^\\s\"\\'`;|&<>()]*)?|whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|backend_migration(?:/[^\\s\"\\'`;|&<>()]*)?)[\"\\']?(?=[\\s\"\\'`;|&<>()]|$)",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+dd\\b[^;|&\\n]*\\bof=[\"\\']?(?:~/\\.hermes|(?:\\$home|\\$\\{home\\})/\\.hermes|(?:\\$hermes_home|\\$\\{hermes_home\\}))/(?:state\\.db(?:-wal|-shm|-journal)?|sessions/?|browser\\-profile(?:/[^\\s\"\\'`;|&<>()]*)?|webapp(?:/[^\\s\"\\'`;|&<>()]*)?|mcp\\-tokens(?:/[^\\s\"\\'`;|&<>()]*)?|vault(?:/[^\\s\"\\'`;|&<>()]*)?|pairing(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/pairing(?:/[^\\s\"\\'`;|&<>()]*)?|whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|backend_migration(?:/[^\\s\"\\'`;|&<>()]*)?)[\"\\']?(?=[\\s\"\\'`;|&<>()]|$)",
    "description": "overwrite Hermes session/credential store",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+tee\\b[^;|&\\n]*\\s[\"\\']?(?:~/\\.hermes|(?:\\$home|\\$\\{home\\})/\\.hermes|(?:\\$hermes_home|\\$\\{hermes_home\\}))/(?:state\\.db(?:-wal|-shm|-journal)?|sessions/?|browser\\-profile(?:/[^\\s\"\\'`;|&<>()]*)?|webapp(?:/[^\\s\"\\'`;|&<>()]*)?|mcp\\-tokens(?:/[^\\s\"\\'`;|&<>()]*)?|vault(?:/[^\\s\"\\'`;|&<>()]*)?|pairing(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/pairing(?:/[^\\s\"\\'`;|&<>()]*)?|whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|backend_migration(?:/[^\\s\"\\'`;|&<>()]*)?)[\"\\']?(?=[\\s\"\\'`;|&<>()]|$)",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+tee\\b[^;|&\\n]*\\s[\"\\']?(?:~/\\.hermes|(?:\\$home|\\$\\{home\\})/\\.hermes|(?:\\$hermes_home|\\$\\{hermes_home\\}))/(?:state\\.db(?:-wal|-shm|-journal)?|sessions/?|browser\\-profile(?:/[^\\s\"\\'`;|&<>()]*)?|webapp(?:/[^\\s\"\\'`;|&<>()]*)?|mcp\\-tokens(?:/[^\\s\"\\'`;|&<>()]*)?|vault(?:/[^\\s\"\\'`;|&<>()]*)?|pairing(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/pairing(?:/[^\\s\"\\'`;|&<>()]*)?|whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|backend_migration(?:/[^\\s\"\\'`;|&<>()]*)?)[\"\\']?(?=[\\s\"\\'`;|&<>()]|$)",
    "description": "overwrite Hermes session/credential store",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": ">[>|]?\\s*[\"\\']?(?:~/\\.hermes|(?:\\$home|\\$\\{home\\})/\\.hermes|(?:\\$hermes_home|\\$\\{hermes_home\\}))/(?:state\\.db(?:-wal|-shm|-journal)?|sessions/?|browser\\-profile(?:/[^\\s\"\\'`;|&<>()]*)?|webapp(?:/[^\\s\"\\'`;|&<>()]*)?|mcp\\-tokens(?:/[^\\s\"\\'`;|&<>()]*)?|vault(?:/[^\\s\"\\'`;|&<>()]*)?|pairing(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/pairing(?:/[^\\s\"\\'`;|&<>()]*)?|whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|backend_migration(?:/[^\\s\"\\'`;|&<>()]*)?)[\"\\']?(?=[\\s\"\\'`;|&<>()]|$)",
+   "pcre2": ">[>|]?\\s*[\"\\']?(?:~/\\.hermes|(?:\\$home|\\$\\{home\\})/\\.hermes|(?:\\$hermes_home|\\$\\{hermes_home\\}))/(?:state\\.db(?:-wal|-shm|-journal)?|sessions/?|browser\\-profile(?:/[^\\s\"\\'`;|&<>()]*)?|webapp(?:/[^\\s\"\\'`;|&<>()]*)?|mcp\\-tokens(?:/[^\\s\"\\'`;|&<>()]*)?|vault(?:/[^\\s\"\\'`;|&<>()]*)?|pairing(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/pairing(?:/[^\\s\"\\'`;|&<>()]*)?|whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|backend_migration(?:/[^\\s\"\\'`;|&<>()]*)?)[\"\\']?(?=[\\s\"\\'`;|&<>()]|$)",
    "description": "overwrite Hermes session/credential store",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+sqlite3\\b(?=[^\\n]*(?:~/\\.hermes|(?:\\$home|\\$\\{home\\})/\\.hermes|(?:\\$hermes_home|\\$\\{hermes_home\\}))/(?:state\\.db(?:-wal|-shm|-journal)?|sessions(?:/[^\\s\"\\'`;|&<>()]*)?|browser\\-profile(?:/[^\\s\"\\'`;|&<>()]*)?|webapp(?:/[^\\s\"\\'`;|&<>()]*)?|mcp\\-tokens(?:/[^\\s\"\\'`;|&<>()]*)?|vault(?:/[^\\s\"\\'`;|&<>()]*)?|pairing(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/pairing(?:/[^\\s\"\\'`;|&<>()]*)?|whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|backend_migration(?:/[^\\s\"\\'`;|&<>()]*)?)[\"\\']?(?=[\\s\"\\'`;|&<>()]|$))(?=[^\\n]*(?:\\b(?:delete\\s+from|drop\\s+\\w+|update\\s+(?:or\\s+\\w+\\s+)?\\S+\\s+(?:as\\s+\\S+\\s+)?set|insert\\s+(?:or\\s+\\w+\\s+)?into|replace\\s+into|alter\\s+table|vacuum(?!\\s+(?:\\w+\\s+)?into))\\b|\\.restore\\b|(?<!<)<<(?!<)))",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+sqlite3\\b(?=[^\\n]*(?:~/\\.hermes|(?:\\$home|\\$\\{home\\})/\\.hermes|(?:\\$hermes_home|\\$\\{hermes_home\\}))/(?:state\\.db(?:-wal|-shm|-journal)?|sessions(?:/[^\\s\"\\'`;|&<>()]*)?|browser\\-profile(?:/[^\\s\"\\'`;|&<>()]*)?|webapp(?:/[^\\s\"\\'`;|&<>()]*)?|mcp\\-tokens(?:/[^\\s\"\\'`;|&<>()]*)?|vault(?:/[^\\s\"\\'`;|&<>()]*)?|pairing(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/pairing(?:/[^\\s\"\\'`;|&<>()]*)?|whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/whatsapp/session(?:/[^\\s\"\\'`;|&<>()]*)?|matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|platforms/matrix/store(?:/[^\\s\"\\'`;|&<>()]*)?|backend_migration(?:/[^\\s\"\\'`;|&<>()]*)?)[\"\\']?(?=[\\s\"\\'`;|&<>()]|$))(?=[^\\n]*(?:\\b(?:delete\\s+from|drop\\s+\\w+|update\\s+(?:or\\s+\\w+\\s+)?\\S+\\s+(?:as\\s+\\S+\\s+)?set|insert\\s+(?:or\\s+\\w+\\s+)?into|replace\\s+into|alter\\s+table|vacuum(?!\\s+(?:\\w+\\s+)?into))\\b|\\.restore\\b|(?<!<)<<(?!<)))",
    "description": "modify Hermes session store via sqlite3",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bsed\\s+-[^\\s]*i.*(?:(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~|\\$home|\\$\\{home\\})/(?:\\.bashrc|\\.zshrc|\\.profile|\\.bash_profile|\\.zprofile)\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b))[^\\s\"\\']*",
+   "pcre2": "\\bsed\\s+-[^\\s]*i.*(?:(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~|\\$home|\\$\\{home\\})/(?:\\.bashrc|\\.zshrc|\\.profile|\\.bash_profile|\\.zprofile)\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b))[^\\s\"\\']*",
    "description": "in-place edit of sensitive credential/SSH/shell-rc path",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bsed\\s+--in-place\\b.*(?:(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~|\\$home|\\$\\{home\\})/(?:\\.bashrc|\\.zshrc|\\.profile|\\.bash_profile|\\.zprofile)\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b))[^\\s\"\\']*",
+   "pcre2": "\\bsed\\s+--in-place\\b.*(?:(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~|\\$home|\\$\\{home\\})/(?:\\.bashrc|\\.zshrc|\\.profile|\\.bash_profile|\\.zprofile)\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b))[^\\s\"\\']*",
    "description": "in-place edit of sensitive credential/SSH/shell-rc path (long flag)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(?:perl|ruby)\\b.*(?:^|\\s)-[^\\s]*i\\b.*(?:(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~|\\$home|\\$\\{home\\})/(?:\\.bashrc|\\.zshrc|\\.profile|\\.bash_profile|\\.zprofile)\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b))[^\\s\"\\']*",
+   "pcre2": "\\b(?:perl|ruby)\\b.*(?:^|\\s)-[^\\s]*i\\b.*(?:(?:(?:~|\\$home|\\$\\{home\\})/\\.ssh(?:/|$)|(?:~|\\$home|\\$\\{home\\})/(?:\\.bashrc|\\.zshrc|\\.profile|\\.bash_profile|\\.zprofile)\\b|(?:~|\\$home|\\$\\{home\\})/\\.(?:netrc|pgpass|npmrc|pypirc)\\b))[^\\s\"\\']*",
    "description": "in-place edit of sensitive credential/SSH/shell-rc path (perl/ruby)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bsed\\s+-[^\\s]*i.*\\s(?:/etc/|/private/(?:etc|var|tmp|home)/)",
+   "pcre2": "\\bsed\\s+-[^\\s]*i.*\\s(?:/etc/|/private/(?:etc|var|tmp|home)/)",
    "description": "in-place edit of system config",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bsed\\s+--in-place\\b.*\\s(?:/etc/|/private/(?:etc|var|tmp|home)/)",
+   "pcre2": "\\bsed\\s+--in-place\\b.*\\s(?:/etc/|/private/(?:etc|var|tmp|home)/)",
    "description": "in-place edit of system config (long flag)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bsed\\s+-[^\\s]*i.*(?:(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?config\\.yaml\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b)",
+   "pcre2": "\\bsed\\s+-[^\\s]*i.*(?:(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?config\\.yaml\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b)",
    "description": "in-place edit of Hermes config/env",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bsed\\s+--in-place\\b.*(?:(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?config\\.yaml\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b)",
+   "pcre2": "\\bsed\\s+--in-place\\b.*(?:(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?config\\.yaml\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b)",
    "description": "in-place edit of Hermes config/env (long flag)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(?:perl|ruby)\\b.*(?:^|\\s)-[^\\s]*i\\b.*(?:(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?config\\.yaml\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b)",
+   "pcre2": "\\b(?:perl|ruby)\\b.*(?:^|\\s)-[^\\s]*i\\b.*(?:(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?config\\.yaml\\b|(?:~\\/\\.hermes/|(?:\\$home|\\$\\{home\\})/\\.hermes/|(?:\\$hermes_home|\\$\\{hermes_home\\})/)(?:profiles/[^/\\s\"\\'`]+/)?(?:\\.op)?\\.env\\b)",
    "description": "in-place edit of Hermes config/env (perl/ruby)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\b(?:bash|sh|zsh|ksh|dash)\\s+<<",
+   "pcre2": "\\b(?:bash|sh|zsh|ksh|dash)\\s+<<",
    "description": "shell execution via heredoc",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+reset\\s+--h(?:a(?:r(?:d)?)?)?\\b",
+   "pcre2": "\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+reset\\s+--h(?:a(?:r(?:d)?)?)?\\b",
    "description": "git reset --hard (destroys uncommitted changes)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+push\\b(?:(?>'[^']*'|\"(?:[^\"\\\\]|\\\\[\\s\\S])*\")|'(?![^']*')|\"(?![^\"]*\")|\\\\[\\s\\S]|(?!\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+push\\b)[^;&|\\n'\"\\\\]|(?<=[<>])&|(?<![<>])&(?=>)|(?<=>)\\|)*\\s[\"']?--forc[a-z]*\\b",
+   "pcre2": "\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+push\\b(?:(?>'[^']*'|\"(?:[^\"\\\\]|\\\\[\\s\\S])*\")|'(?![^']*')|\"(?![^\"]*\")|\\\\[\\s\\S]|(?!\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+push\\b)[^;&|\\n'\"\\\\]|(?<=[<>])&|(?<![<>])&(?=>)|(?<=>)\\|)*\\s[\"']?--forc[a-z]*\\b",
    "description": "git force push (rewrites remote history)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+push\\b(?:(?>'[^']*'|\"(?:[^\"\\\\]|\\\\[\\s\\S])*\")|'(?![^']*')|\"(?![^\"]*\")|\\\\[\\s\\S]|(?!\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+push\\b)[^;&|\\n'\"\\\\]|(?<=[<>])&|(?<![<>])&(?=>)|(?<=>)\\|)*\\s[\"']?-(?!-)[a-np-z]*f[a-z]*\\b",
+   "pcre2": "\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+push\\b(?:(?>'[^']*'|\"(?:[^\"\\\\]|\\\\[\\s\\S])*\")|'(?![^']*')|\"(?![^\"]*\")|\\\\[\\s\\S]|(?!\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+push\\b)[^;&|\\n'\"\\\\]|(?<=[<>])&|(?<![<>])&(?=>)|(?<=>)\\|)*\\s[\"']?-(?!-)[a-np-z]*f[a-z]*\\b",
    "description": "git force push short flag (rewrites remote history)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+push\\b(?:(?>'[^']*'|\"(?:[^\"\\\\]|\\\\[\\s\\S])*\")|'(?![^']*')|\"(?![^\"]*\")|\\\\[\\s\\S]|(?!\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+push\\b)[^;&|\\n'\"\\\\]|(?<=[<>])&|(?<![<>])&(?=>)|(?<=>)\\|)*(?<!\\s)(?<!\\s-o)(?<!\\s--push-option)\\s+[\"\\']?\\+[^\\s;&|\\n]+",
+   "pcre2": "\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+push\\b(?:(?>'[^']*'|\"(?:[^\"\\\\]|\\\\[\\s\\S])*\")|'(?![^']*')|\"(?![^\"]*\")|\\\\[\\s\\S]|(?!\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+push\\b)[^;&|\\n'\"\\\\]|(?<=[<>])&|(?<![<>])&(?=>)|(?<=>)\\|)*(?<!\\s)(?<!\\s-o)(?<!\\s--push-option)\\s+[\"\\']?\\+[^\\s;&|\\n]+",
    "description": "git force push (rewrites remote history)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?>(?:\\w++=(?:[^\\s'\"]++|'[^']*+'|\"[^\"]*+\")*+[ \\t]+)*)(?:(?:(?:[a-z]:)?[^\\s:]*?/)?(?:ai\\.)?hermes(?:\\.exe)?\\b|(?:(?:[a-z]:)?[^\\s:]*?/)?python[0-9.]*(?:\\.exe)?\\b[ \\t]+(?:-[^\\s]+[ \\t]+)*?-m[ \\t]*hermes_cli\\.main\\b)(?>(?:[ \\t]+(?:(?:--profile|-p|--config|--model|-m|--provider|--reasoning|--toolsets|-t|--resume|-r|--skills|-s|--oneshot|-z|--usage-file|--in|--cpu-profile)[ \\t]+[^\\s]++|--?[\\w-]++(?:=[^\\s]++)?))*)[ \\t]+config(?>(?:[ \\t]+(?:(?:-p|--profile)[ \\t]+[^\\s]++|--profile=[^\\s]++))*)[ \\t]+(?:set|unset)\\b[ \\t]*(?>(?:(?:(?:(?:-p|--profile)[ \\t]+[^\\s]++|--profile=[^\\s]++)|--?[\\w-]++)[ \\t]+)*)[\"\\']?(?:approvals(?:\\.[\\w.-]++)*|command_allowlist)\\b",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?>(?:\\w++=(?:[^\\s'\"]++|'[^']*+'|\"[^\"]*+\")*+[ \\t]+)*)(?:(?:(?:[a-z]:)?[^\\s:]*?/)?(?:ai\\.)?hermes(?:\\.exe)?\\b|(?:(?:[a-z]:)?[^\\s:]*?/)?python[0-9.]*(?:\\.exe)?\\b[ \\t]+(?:-[^\\s]+[ \\t]+)*?-m[ \\t]*hermes_cli\\.main\\b)(?>(?:[ \\t]+(?:(?:--profile|-p|--config|--model|-m|--provider|--reasoning|--toolsets|-t|--resume|-r|--skills|-s|--oneshot|-z|--usage-file|--in|--cpu-profile)[ \\t]+[^\\s]++|--?[\\w-]++(?:=[^\\s]++)?))*)[ \\t]+config(?>(?:[ \\t]+(?:(?:-p|--profile)[ \\t]+[^\\s]++|--profile=[^\\s]++))*)[ \\t]+(?:set|unset)\\b[ \\t]*(?>(?:(?:(?:(?:-p|--profile)[ \\t]+[^\\s]++|--profile=[^\\s]++)|--?[\\w-]++)[ \\t]+)*)[\"\\']?(?:approvals(?:\\.[\\w.-]++)*|command_allowlist)\\b",
    "description": "hermes config set approval settings",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+clean\\s+-[^\\s]*f",
+   "pcre2": "\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+clean\\s+-[^\\s]*f",
    "description": "git clean with force (deletes untracked files)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+branch\\s+(?-i:-D)\\b",
+   "pcre2": "\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+branch\\s+(?-i:-D)\\b",
    "description": "git branch force delete",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+branch\\b[^;|&\\n]*?(?:-d\\b|--delete\\b)[^;|&\\n]*?(?:-f\\b|--force\\b)",
+   "pcre2": "\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+branch\\b[^;|&\\n]*?(?:-d\\b|--delete\\b)[^;|&\\n]*?(?:-f\\b|--force\\b)",
    "description": "git branch force delete (long flags)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+branch\\b[^;|&\\n]*?(?:-f\\b|--force\\b)[^;|&\\n]*?(?:-d\\b|--delete\\b)",
+   "pcre2": "\\bgit(?>\\s+(?:(?:-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env|--attr-source)\\s+(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?!(?:--no-pager|--paginate|--bare|--no-replace-objects|--no-lazy-fetch|--no-optional-locks|--no-advice|--(?:literal|glob|noglob|icase)-pathspecs|--(?:html|man|info)-path|--version|--help|-[pPvh])\\s)(?:--[^\\s=;|&\"\\'`$]++|-[^\\s;|&\"\\'`$-])\\s+(?!-|(?:push|reset|clean|branch)\\s)(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)(?=\\s+-)|-(?:(?:\"[^\"]*\"|'[^']*'|\\$\\((?>[^()\\n]|\\((?>[^()\\n]|\\((?>[^()\\n]|\\([^()\\n]*\\))*+\\))*+\\))*+\\)|`[^`\\n]*`|[^\\s;|&\"'])++(?<!\\bgit)|(?=\\s))))*\\s+branch\\b[^;|&\\n]*?(?:-f\\b|--force\\b)[^;|&\\n]*?(?:-d\\b|--delete\\b)",
    "description": "git branch force delete (long flags, force-first)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bchmod\\s+\\+x\\b.*[;&|]+\\s*\\./",
+   "pcre2": "\\bchmod\\s+\\+x\\b.*[;&|]+\\s*\\./",
    "description": "chmod +x followed by immediate execution",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bsudo\\b[^;|&\\n]*?\\s+(?:-s\\b|--st[a-z]*\\b|-a\\b|--a[a-z]*\\b)",
+   "pcre2": "\\bsudo\\b[^;|&\\n]*?\\s+(?:-s\\b|--st[a-z]*\\b|-a\\b|--a[a-z]*\\b)",
    "description": "sudo with privilege flag (stdin/askpass/shell/list)",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "\\bsudo\\b[^;|&\\n]*?\\s+-[a-z]*[sa][a-z]*\\b",
+   "pcre2": "\\bsudo\\b[^;|&\\n]*?\\s+-[a-z]*[sa][a-z]*\\b",
    "description": "sudo with combined-flag privilege escalation",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+npm\\s+(?:-[^\\s]+(?:\\s+[^-\\s][^\\s]*)?\\s+)*(?:uninstall|unlink|remove|rm|r|un)\\b",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+npm\\s+(?:-[^\\s]+(?:\\s+[^-\\s][^\\s]*)?\\s+)*(?:uninstall|unlink|remove|rm|r|un)\\b",
    "description": "package manager uninstall",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+pnpm\\s+(?:-[^\\s]+(?:\\s+[^-\\s][^\\s]*)?\\s+)*(?:uninstall|remove|rm|un)\\b",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+pnpm\\s+(?:-[^\\s]+(?:\\s+[^-\\s][^\\s]*)?\\s+)*(?:uninstall|remove|rm|un)\\b",
    "description": "package manager uninstall",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+yarn\\s+(?:-[^\\s]+(?:\\s+[^-\\s][^\\s]*)?\\s+)*(?:global\\s+)?(?:uninstall|remove)\\b",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+yarn\\s+(?:-[^\\s]+(?:\\s+[^-\\s][^\\s]*)?\\s+)*(?:global\\s+)?(?:uninstall|remove)\\b",
    "description": "package manager uninstall",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+pip(?:3)?\\s+(?:-[^\\s]+(?:\\s+[^-\\s][^\\s]*)?\\s+)*uninstall\\b",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+pip(?:3)?\\s+(?:-[^\\s]+(?:\\s+[^-\\s][^\\s]*)?\\s+)*uninstall\\b",
    "description": "package manager uninstall",
    "quote_masked": false
   },
   {
    "kind": "dangerous",
    "pattern": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+brew\\s+(?:-[^\\s]+(?:\\s+[^-\\s][^\\s]*)?\\s+)*(?:uninstall|remove|rm)\\b",
+   "pcre2": "(?:^|\\n(?![^\\S\\n]*+\\n)|`|\\$\\()\\s*+(?:sudo\\s++(?:-[^\\s]++\\s++)*+)?(?:env\\s++(?:\\w+=\\S*+\\s++)*+)?(?:(?:exec|nohup|setsid|time)\\s++)*+\\s*+(?:(?:/?+(?:[^\\s/)=<>]++/)*+)?+(?:busybox|toybox)\\b\\s++)?+(?:/?+(?:[^\\s/)=<>]++/)*+)?+brew\\s+(?:-[^\\s]+(?:\\s+[^-\\s][^\\s]*)?\\s+)*(?:uninstall|remove|rm)\\b",
    "description": "package manager uninstall",
    "quote_masked": false
   }
