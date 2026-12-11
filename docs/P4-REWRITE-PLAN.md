@@ -103,3 +103,23 @@ hxrules --corpus + ab_rules → commands=367 rules=157 disagreeing_cells=0 rules
 另：必须定义 `PCRE2_STATIC`，否则 MinGW 走 dllimport 语义、链接报 `__imp_pcre2_*` 未定义。
 
 **结论：规则层不再是风险项**，剩下 P4.1/P4.2/P4.3 都是"移植 + 对拍"，不再有方言不确定性。
+
+## 八、P4.1 前置：NFKC 用 utf8proc（已对拍验证）
+
+`_normalize_command_for_detection` 里最难的子问题是 `unicodedata.normalize('NFKC', ...)`：
+它不是逐码点映射（兼容分解 + 规范合成会跨字符组合），自己搭表要建分解表 + 组合表，约 1 天且有偏差风险。
+
+**决定：用 utf8proc 2.9.0**（MIT，单文件实现 `utf8proc_NFKC`，自带数据表 2.3 MB）。
+
+验证（374 个用例 = 367 语料 + 7 个定向探针：全角 `ｒｍ`、连字 `ﬁ`、组合重音 `a`+U+030A、`①②③`、`－ｒｆ`、`Ⅳ`、`㈱`）：
+
+```
+nfkc_check.exe（utf8proc）  vs  unicodedata.normalize("NFKC", x)
+lines=374  diffs=0
+```
+
+工程细节（与 PCRE2 同一类坑）：必须定义 `UTF8PROC_STATIC`，且只编 `utf8proc.c`
+（`utf8proc_data.c` 由它 include，单独编译会缺 `utf8proc_uint16_t`）—— 单独编 data 文件还会让构建卡到超时。
+
+至此 P4.1 的两个外部依赖（PCRE2 + utf8proc）都已验证等价，剩下的工作是把状态机（`expand_ansi_c_quotes`）、
+ANSI 剥离正则、home 折叠、`$IFS` 归并按**原顺序**落到 C。

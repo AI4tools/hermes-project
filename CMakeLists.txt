@@ -59,3 +59,12 @@ if (NOT MSVC)
   target_compile_options(hxrules PRIVATE -O2 -Wall -Wextra -Wno-unused-parameter)
   target_link_options(hxrules PRIVATE -static -static-libgcc)
 endif()
+
+# P4.1 spike: NFKC equivalence (utf8proc vs Python unicodedata).
+add_executable(nfkc_check src/nfkc_check.c third_party/utf8proc-2.9.0/utf8proc.c)
+target_include_directories(nfkc_check PRIVATE third_party/utf8proc-2.9.0)
+target_compile_definitions(nfkc_check PRIVATE UTF8PROC_STATIC)
+if (NOT MSVC)
+  target_compile_options(nfkc_check PRIVATE -O2 -Wno-unused-parameter)
+  target_link_options(nfkc_check PRIVATE -static -static-libgcc)
+endif()
