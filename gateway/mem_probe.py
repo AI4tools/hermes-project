@@ -29,12 +29,36 @@ def enabled() -> bool:
     return _ENABLED
 
 
+_timer = None
+
+
 def start() -> None:
-    """Begin tracing if the probe is enabled (idempotent)."""
+    """Begin tracing (and periodic snapshots) when the probe is enabled; idempotent."""
+    global _timer
     if not _ENABLED:
         return
     if not tracemalloc.is_tracing():
         tracemalloc.start(25)
+    if _timer is not None:
+        return
+    try:
+        interval = float(os.environ.get("HERMES_MEM_PROBE_INTERVAL", "0") or 0)
+    except ValueError:
+        interval = 0.0
+    if interval <= 0:
+        return
+    import threading
+
+    def _loop() -> None:
+        while True:
+            time.sleep(interval)
+            try:
+                write(label="interval")
+            except Exception:
+                pass
+
+    _timer = threading.Thread(target=_loop, name="mem-probe", daemon=True)
+    _timer.start()
 
 
 def _rss_bytes() -> int:
