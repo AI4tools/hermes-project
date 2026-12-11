@@ -68,3 +68,13 @@ if (NOT MSVC)
   target_compile_options(nfkc_check PRIVATE -O2 -Wno-unused-parameter)
   target_link_options(nfkc_check PRIVATE -static -static-libgcc)
 endif()
+
+# P4.1: regex-only tail of the normalization pipeline (ANSI strip, continuations,
+# escape strip, empty-quote strip, \$IFS collapse), PCRE2-backed.
+add_executable(normalize_tail src/normalize_tail.c)
+target_include_directories(normalize_tail PRIVATE ${PCRE2_DIR})
+target_link_libraries(normalize_tail PRIVATE ${PCRE2_DIR}/libpcre2-8.a)
+if (NOT MSVC)
+  target_compile_options(normalize_tail PRIVATE -O2 -Wall -Wextra -Wno-unused-parameter)
+  target_link_options(normalize_tail PRIVATE -static -static-libgcc)
+endif()
