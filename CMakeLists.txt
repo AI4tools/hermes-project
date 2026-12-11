@@ -105,3 +105,12 @@ if (NOT MSVC)
   target_compile_options(hx_normalize PRIVATE -O2 -Wno-unused-parameter)
   target_link_options(hx_normalize PRIVATE -static -static-libgcc)
 endif()
+
+# P4: _lower_preserving_flags (tokens lowercased except dash-prefixed flags).
+add_executable(lower_flags src/lower_main.c src/lower.c third_party/utf8proc-2.9.0/utf8proc.c)
+target_include_directories(lower_flags PRIVATE src third_party/utf8proc-2.9.0)
+target_compile_definitions(lower_flags PRIVATE UTF8PROC_STATIC)
+if (NOT MSVC)
+  target_compile_options(lower_flags PRIVATE -O2 -Wno-unused-parameter)
+  target_link_options(lower_flags PRIVATE -static -static-libgcc)
+endif()

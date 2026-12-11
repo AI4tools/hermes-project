@@ -14,4 +14,7 @@ uint32_t *hx_fold_home(const uint32_t *cp, int n, const uint32_t *const *spellin
                        const int *spelling_lens, int spelling_count, const uint32_t *replacement,
                        int replacement_len, int *out_len);
 
+// _lower_preserving_flags: lowercase tokens except dash-prefixed flags.
+uint32_t *hx_lower_preserving_flags(const uint32_t *cp, int n, int *out_len);
+
 #endif
