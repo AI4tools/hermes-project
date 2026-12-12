@@ -16609,11 +16609,14 @@ const memGuardThresholdMb = Number(process.env.HERMES_RENDERER_MEM_GUARD_MB ?? '
 if (Number.isFinite(memGuardThresholdMb) && memGuardThresholdMb > 0) {
   const lastReloadAt = new Map<number, number>()
   const cooldownMs = Number(process.env.HERMES_RENDERER_MEM_GUARD_COOLDOWN_MS ?? '600000')
+  // Test-only: let the guard act on a focused window so the trigger can be
+  // exercised in a sandbox run without needing a second foreground app.
+  const memGuardForce = process.env.HERMES_RENDERER_MEM_GUARD_FORCE === '1'
   const timer = setInterval(() => {
     try {
       const metrics = app.getAppMetrics()
       for (const win of BrowserWindow.getAllWindows()) {
-        if (win.isDestroyed() || win.isFocused() || win.isMinimized()) continue
+        if (win.isDestroyed() || (!memGuardForce && win.isFocused()) || win.isMinimized()) continue
         const pid = win.webContents.getOSProcessId()
         const metric = metrics.find(m => m.pid === pid)
         const workingSetMb = metric ? metric.memory.workingSetSize / 1024 : 0
