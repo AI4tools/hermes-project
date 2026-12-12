@@ -16599,6 +16599,45 @@ ipcMain.on('hermes:mem-probe', (_event, sample: unknown) => {
   }
 })
 
+// Renderer memory guard: a long session's window grows without bound (measured
+// 1,057 MiB vs 571 MiB after a restart, i.e. ~486 MiB of accumulated runtime
+// state). Reclaiming it costs a reload; the window state lives in the gateway, so
+// a reload restores the session where it was. Only BACKGROUND windows are
+// reloaded, at most once per cooldown, and only above the threshold, so an
+// actively used window is never interrupted.
+const memGuardThresholdMb = Number(process.env.HERMES_RENDERER_MEM_GUARD_MB ?? '800')
+if (Number.isFinite(memGuardThresholdMb) && memGuardThresholdMb > 0) {
+  const lastReloadAt = new Map<number, number>()
+  const cooldownMs = Number(process.env.HERMES_RENDERER_MEM_GUARD_COOLDOWN_MS ?? '600000')
+  const timer = setInterval(() => {
+    try {
+      const metrics = app.getAppMetrics()
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (win.isDestroyed() || win.isFocused() || win.isMinimized()) continue
+        const pid = win.webContents.getOSProcessId()
+        const metric = metrics.find(m => m.pid === pid)
+        const workingSetMb = metric ? metric.memory.workingSetSize / 1024 : 0
+        if (workingSetMb < memGuardThresholdMb) continue
+        if (Date.now() - (lastReloadAt.get(pid) ?? 0) < cooldownMs) continue
+        lastReloadAt.set(pid, Date.now())
+        try {
+          fs.appendFileSync(
+            memProbePath(),
+            JSON.stringify({ ts: Date.now(), label: 'guard-reload', pid, workingSetMb: Math.round(workingSetMb) }) +
+              String.fromCharCode(10)
+          )
+        } catch {
+          // logging must never block the reclaim
+        }
+        win.webContents.reload()
+      }
+    } catch {
+      // a reclaim attempt must never affect the app
+    }
+  }, 60_000)
+  timer.unref?.()
+}
+
 ipcMain.handle('hermes:stop-find-in-page', event => {
   const win = BrowserWindow.fromWebContents(event.sender)
 
