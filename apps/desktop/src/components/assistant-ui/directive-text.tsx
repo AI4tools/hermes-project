@@ -3,7 +3,7 @@
 import type { Unstable_DirectiveFormatter, Unstable_DirectiveSegment, Unstable_TriggerItem } from '@assistant-ui/core'
 import type { TextMessagePartComponent, TextMessagePartProps } from '@assistant-ui/react'
 import type { FC } from 'react'
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 
 import { isPastedContentPath } from '@/app/chat/composer/large-paste'
 import { ZoomableImage } from '@/components/chat/zoomable-image'
@@ -416,7 +416,10 @@ const DirectiveImage: FC<{ id: string; label: string }> = ({ id, label }) => {
   // what lets the in-flight bubble render an `@image:<path>` ref without the
   // multi-image paint freeze the 512px cap exists to prevent (#93204).
   const [src, setSrc] = useState<string | null>(isUrl ? id : null)
-  const [zoomSrc, setZoomSrc] = useState<string | null>(isUrl ? id : null)
+  // A direct URL is already cheap to keep; a media id must NOT be turned into a
+  // full-resolution data URL up front — a screenshot-heavy transcript held
+  // hundreds of MB of base64 that way. It is fetched on hover/zoom instead.
+  const [zoomSrc] = useState<string | null>(isUrl ? id : null)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
@@ -444,7 +447,6 @@ const DirectiveImage: FC<{ id: string; label: string }> = ({ id, label }) => {
         // Full resolution powers the click-to-zoom lightbox and Save; the inline
         // <img> gets a bounded thumbnail so a turn full of screenshots does not
         // hand Chromium multi-MB paint sources.
-        setZoomSrc(url)
         const thumbnail = await downscaleDataUrlForPreview(url)
 
         if (!alive) {
@@ -459,6 +461,18 @@ const DirectiveImage: FC<{ id: string; label: string }> = ({ id, label }) => {
       alive = false
     }
   }, [id, isUrl])
+
+  const loadFullResolution = useCallback(async (): Promise<string | null> => {
+    if (!id) {
+      return null
+    }
+
+    const load =
+      window.hermesDesktop && isRemoteGateway() ? gatewayMediaDataUrl(id) : window.hermesDesktop?.readFileDataUrl(id)
+    const url = await Promise.resolve(load)
+
+    return typeof url === 'string' && url && !isReadFileErrorResult(url) ? url : null
+  }, [id])
 
   if (failed) {
     return <DirectiveChip id={id} label={label} type="image" />
@@ -480,6 +494,7 @@ const DirectiveImage: FC<{ id: string; label: string }> = ({ id, label }) => {
       draggable={false}
       slot="aui_directive-image"
       src={src}
+      resolveZoomSrc={isUrl ? undefined : loadFullResolution}
       zoomSrc={zoomSrc ?? undefined}
     />
   )

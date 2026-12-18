@@ -1,7 +1,7 @@
 'use client'
 
 import { useStore } from '@nanostores/react'
-import { type ComponentProps, useEffect, useRef } from 'react'
+import { type ComponentProps, useCallback, useEffect, useRef, useState } from 'react'
 
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { useZoomPan } from '@/components/ui/use-zoom-pan'
@@ -21,6 +21,13 @@ export interface ZoomableImageProps extends ComponentProps<'img'> {
    * zoom view and Save action use the original — so a click-to-zoom shows real
    * detail instead of an upscaled thumbnail. Defaults to `src`. */
   zoomSrc?: string
+  /** Resolves the full-resolution source on demand. Long transcripts hold
+   *  hundreds of screenshots; keeping every full-resolution data URL in state
+   *  costs far more than the bounded thumbnails the transcript paints (measured:
+   *  a 1,600x900 screenshot is a ~1.3-2 MB base64 string, 222 of them ~300 MB).
+   *  When this is set the component keeps only the thumbnail and asks for the
+   *  original on hover/zoom/download. */
+  resolveZoomSrc?: () => Promise<string | null>
 }
 
 export interface ImageActionCopy {
@@ -37,15 +44,45 @@ export function ZoomableImage({
   containerClassName,
   src,
   zoomSrc,
+  resolveZoomSrc,
   alt,
   slot,
   ...props
 }: ZoomableImageProps) {
   const { t } = useI18n()
   const copy = t.desktop
+  // Full-resolution is fetched lazily: the transcript paints bounded thumbnails
+  // and asks for the original only when the user actually wants it (hover, zoom
+  // or Save). Holding every original in state is what made long screenshot-heavy
+  // sessions cost hundreds of MB.
+  const [resolvedSrc, setResolvedSrc] = useState<string | null>(null)
+  const resolvingRef = useRef(false)
+  const fullSrc = resolvedSrc || zoomSrc || src || ''
+  const ensureFullSrc = useCallback(async (): Promise<string> => {
+    if (resolvedSrc || zoomSrc || !resolveZoomSrc || resolvingRef.current) {
+      return fullSrc
+    }
+
+    resolvingRef.current = true
+
+    try {
+      const next = await resolveZoomSrc()
+
+      if (next) {
+        setResolvedSrc(next)
+
+        return next
+      }
+    } catch {
+      // Fall back to the thumbnail: a failed original must not block the zoom.
+    } finally {
+      resolvingRef.current = false
+    }
+
+    return fullSrc
+  }, [fullSrc, resolveZoomSrc, resolvedSrc, zoomSrc])
   // The lightbox and Save action prefer the full-resolution source; the inline
   // thumbnail (`src`) stays the cheap paint.
-  const fullSrc = zoomSrc || src || ''
   const { download, saving } = useImageDownload(fullSrc)
   // The open flag lives in a store keyed by source identity, not local state:
   // transcript rows (and the markdown leaves inside them) remount routinely
@@ -70,7 +107,15 @@ export function ZoomableImage({
             buttonClassName
           )}
           disabled={!canOpen}
-          onClick={() => canOpen && openTranscriptLightbox(fullSrc)}
+          onClick={() => {
+            if (!canOpen) {
+              return
+            }
+
+            void ensureFullSrc().then(next => openTranscriptLightbox(next))
+          }}
+          onFocus={() => canOpen && void ensureFullSrc()}
+          onMouseEnter={() => canOpen && void ensureFullSrc()}
           type="button"
         >
           <img alt={alt ?? ''} className={className} src={src} {...props} />
