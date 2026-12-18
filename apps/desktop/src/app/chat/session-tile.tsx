@@ -811,7 +811,6 @@ export function SessionTileCloseConfirm() {
     <ConfirmDialog
       confirmLabel={t.zones.closeRunningConfirm}
       description={t.zones.closeRunningBody}
-      destructive
       onClose={() => $confirmCloseTile.set(null)}
       onConfirm={() => {
         if (storedSessionId) {
