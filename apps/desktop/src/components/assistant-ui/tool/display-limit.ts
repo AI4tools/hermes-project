@@ -27,7 +27,7 @@ export function capDisplayText(text: string, limit: number = DISPLAY_LIMIT_CHARS
   const slice = text.slice(0, limit)
   const newline = String.fromCharCode(10)
   const lastBreak = slice.lastIndexOf(newline)
-  const cut = lastBreak > limit * 0.5 ? lastBreak : limit
+  const cut = lastBreak > limit * 0.5 ? lastBreak + 1 : limit
 
   return { text: text.slice(0, cut), hiddenChars: text.length - cut }
 }
