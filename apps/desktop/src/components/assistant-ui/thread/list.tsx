@@ -83,7 +83,12 @@ export type MessageGroup = { id: string; weight: number } & (
 // What the DOM can hold is bounded above by the store window regardless
 // (TRANSCRIPT_WINDOW_BUDGET), so this cannot admit more than one window's
 // content.
-const RENDER_BUDGET = 600
+// Lowered from 600: a mounted transcript row keeps its markdown tree, syntax
+// spans and React fiber alive even when scrolled away, and long sessions were
+// measured holding ~520 MiB of renderer memory beyond the process floor.
+// 300 units ≈ 5-10 agentic turns — still several screens of scrollback, with
+// "Show earlier" past it.
+const RENDER_BUDGET = 300
 // Every mounted transcript list registers here (see the mount effect). The
 // budget above is sized for ONE full-height pane; a grid split shows several
 // panes at once, each a fraction of the screen — yet each was still mounting
