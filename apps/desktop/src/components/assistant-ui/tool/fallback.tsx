@@ -46,6 +46,7 @@ import { connectorCalls, mcpTargets } from '@/lib/connector-tools'
 import { PrettyLink, LinkifiedText as SharedLinkifiedText, urlSlugTitleLabel } from '@/lib/external-link'
 import { AlertCircle, CheckCircle2 } from '@/lib/icons'
 import { toolResultRecord } from '@/lib/tool-result-metadata'
+import { capDisplayText, displayLimitNote } from './display-limit'
 import { useEnterAnimation } from '@/lib/use-enter-animation'
 import { cn } from '@/lib/utils'
 import { recordPreviewArtifact } from '@/store/preview-status'
@@ -127,6 +128,7 @@ const TOOL_PAYLOAD_PRE_CLASS = cn(TOOL_SECTION_SURFACE_CLASS, 'font-mono text-[0
  * nothing else here.
  */
 function ToolPayloadDisclosure({ args, result }: { args: unknown; result: unknown }) {
+  const cappedTrace = capDisplayText(technicalTrace(args, result))
   const [open, setOpen] = useState(false)
 
   return (
@@ -146,7 +148,11 @@ function ToolPayloadDisclosure({ args, result }: { args: unknown; result: unknow
       </button>
       {open && (
         <pre className={cn(TOOL_PAYLOAD_PRE_CLASS, 'mt-1 whitespace-pre-wrap wrap-anywhere')}>
-          {technicalTrace(args, result)}
+          {cappedTrace.text}
+          {cappedTrace.hiddenChars > 0 && (
+            <span className="opacity-60">{`
+${displayLimitNote(cappedTrace.hiddenChars)}`}</span>
+          )}
         </pre>
       )}
     </div>
