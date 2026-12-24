@@ -38,7 +38,8 @@ test('recovery never overwrites a newer draft or offers an ambiguous legacy send
   const restore = vi.fn()
   render(<PreparedImageRecovery occupied onRestore={restore} request={request} sessionKey="original" />)
   const button = await screen.findByRole('button', { name: 'Restore image draft' })
-  expect(screen.getAllByRole('button')).toHaveLength(1)
+  // Restore + the dismiss (×) control: the banner can now be closed instead of only restored.
+  expect(screen.getAllByRole('button')).toHaveLength(2)
   expect((button as HTMLButtonElement).disabled).toBe(true)
   fireEvent.click(button)
   expect(restore).not.toHaveBeenCalled()

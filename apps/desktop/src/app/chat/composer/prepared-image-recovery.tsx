@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
 
-import { listPreparedImageDrafts } from '@/app/session/hooks/use-prompt-actions/prepared-submissions'
+import {
+  listPreparedImageDrafts,
+  removePreparedSubmission
+} from '@/app/session/hooks/use-prompt-actions/prepared-submissions'
 import { captureSubmissionDestination } from '@/app/session/hooks/use-prompt-actions/submission-destination'
 import type { GatewayRequest } from '@/app/session/hooks/use-prompt-actions/utils'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n'
+import { XIcon } from '@/lib/icons'
 import type { ComposerAttachment } from '@/store/composer'
 import { notifyError } from '@/store/notifications'
 
@@ -43,6 +47,21 @@ export function PreparedImageRecovery({ sessionKey, request, occupied, onRestore
         onRestore(draft.text, draft.attachments, draft.id)
         setDrafts(current => current.filter(entry => entry.key !== draft.key))
       }} size="sm" type="button" variant="outline">{t.composer.restoreImageDraft}</Button>
+      <button
+        aria-label={t.common.close}
+        className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        onClick={() => {
+          // Dismiss for good: retire the stored entry too, or the banner returns on the next
+          // composer mount / restart. Best effort — a failed retire only leaves a hidden entry.
+          setDrafts(current => current.filter(entry => entry.key !== draft.key))
+          void removePreparedSubmission(draft.key, draft.id).catch(error =>
+            notifyError(error, t.composer.restoreImageDraft))
+        }}
+        title={t.common.close}
+        type="button"
+      >
+        <XIcon className="size-3.5" />
+      </button>
     </div>
   ))
 }

@@ -32,6 +32,7 @@ import { onComposerSubmitRequest } from '../focus'
 import { pathifyRefs } from '../path-refs'
 import { composerPlainText } from '../rich-editor'
 import { useComposerScope, useComposerSurfaceId } from '../scope'
+import { playComposerSendMotion } from '../send-motion'
 import type { ChatBarProps } from '../types'
 
 import { freezeQueuedDraftText } from './use-composer-queue'
@@ -639,6 +640,7 @@ export function useComposerSubmit({
       const retry = takeDraftRetry?.(text, submittedAttachments)
       triggerHaptic('submit')
       resetBrowseState(sessionId)
+      playComposerSendMotion(editorRef.current)
       clearDraft()
       // Keep blob: previews alive for the optimistic bubble; revoke when that
       // consumer is discarded/replaced (not here — clear would race the clone).
@@ -684,6 +686,7 @@ export function useComposerSubmit({
     }
 
     triggerHaptic('submit')
+    playComposerSendMotion(editorRef.current)
     clearDraft()
 
     const submittedScope = activeQueueSessionKeyRef.current
