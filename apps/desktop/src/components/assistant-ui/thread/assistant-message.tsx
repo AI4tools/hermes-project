@@ -31,7 +31,7 @@ import {
   pickPrimaryPreviewTarget
 } from '@/components/assistant-ui/thread/content'
 import { MessageHoverTime } from '@/components/assistant-ui/thread/message-hover-time'
-import { MESSAGE_PARTS_COMPONENTS } from '@/components/assistant-ui/thread/message-parts'
+import { TimelineMessageParts } from '@/components/assistant-ui/thread/message-parts'
 import { ReactionPicker } from '@/components/assistant-ui/thread/message-reactions'
 import { ResponseMessageIds } from '@/components/assistant-ui/thread/response-group'
 import { ResponseLoadingIndicator, TurnActivityIndicator } from '@/components/assistant-ui/thread/status'
@@ -78,6 +78,7 @@ import {
   XIcon
 } from '@/lib/icons'
 import { extractPreviewTargets } from '@/lib/preview-targets'
+import { modelAttributionLabel, type ModelAttribution } from '@/lib/model-attribution'
 import { markAssistantIdSpoken } from '@/lib/spoken-reply'
 import { $touchPointer } from '@/lib/touch-interaction'
 import { useEnterAnimation } from '@/lib/use-enter-animation'
@@ -92,7 +93,7 @@ import { useReplyAwaitingContinuation } from '@/store/paused-replies'
 import { $activeGatewayProfile, normalizeProfileKey, requestFreshSession } from '@/store/profile'
 import { sessionCommandApprovalPending } from '@/store/prompts'
 import { requestSendDiagnostics } from '@/store/send-diagnostics'
-import { $connection, $currentModel, setModelPickerOpen } from '@/store/session'
+import { $connection, $currentModel, $currentProvider, setModelPickerOpen } from '@/store/session'
 import { sessionTileDelegate } from '@/store/session-states'
 import { notifyThreadEditOpen } from '@/store/thread-scroll'
 import { $voicePlayback } from '@/store/voice-playback'
@@ -107,7 +108,7 @@ const EMPTY_PARTS: readonly unknown[] = []
 // (pending -> complete and back, N rows per stream flush) can no longer
 // descend into the parts subtree at all. Its props were already the module
 // constant MESSAGE_PARTS_COMPONENTS, so nothing per-message is captured here.
-const MESSAGE_PARTS = <MessagePrimitive.Parts components={MESSAGE_PARTS_COMPONENTS} />
+const MESSAGE_PARTS = <TimelineMessageParts />
 
 interface MessageActionProps {
   messageId: string
@@ -1541,9 +1542,63 @@ const ReadAloudButton: FC<{ action: ReadAloudActionState }> = ({ action }) => {
   )
 }
 
+const ATTRIBUTION_EDIT_TOOLS = new Set(['write_file', 'edit_file', 'apply_patch', 'multi_edit', 'create_file'])
+const ATTRIBUTION_SHELL_TOOLS = new Set(['terminal', 'run_terminal', 'run_command', 'bash', 'shell', 'execute_command'])
+
+/** Tool calls of `names` in this message. Returns a number so the selector stays referentially stable. */
+const countToolParts = (content: readonly { type: string; toolName?: string }[], names: Set<string>): number => {
+  let count = 0
+
+  for (const part of content) {
+    if (part.type === 'tool-call' && part.toolName && names.has(part.toolName)) {
+      count += 1
+    }
+  }
+
+  return count
+}
+
 const AssistantFooter: FC<MessageActionProps & { durationS?: number }> = ({ durationS, ...props }) => {
+  // Which model produced this reply. The backend stamps it per row; a live turn that has not
+  // persisted yet falls back to the composer's current route, which set it.
+  const attribution = useAuiState(
+    s => s.message.metadata?.custom?.modelAttribution as ModelAttribution | undefined
+  )
+  const currentModel = useStore($currentModel)
+  const currentProvider = useStore($currentProvider)
+  const attributionLabel = modelAttributionLabel(
+    attribution ?? (currentModel ? { model: currentModel, provider: currentProvider } : null)
+  )
+  // The turn's activity in two numbers: collapses a wall of edit/terminal cards into one line.
+  const editedFiles = useAuiState(s => countToolParts(s.message.content, ATTRIBUTION_EDIT_TOOLS))
+  const ranCommands = useAuiState(s => countToolParts(s.message.content, ATTRIBUTION_SHELL_TOOLS))
+
   return (
     <div className="flex min-h-6 flex-col items-end gap-1 pr-(--message-text-indent) pl-(--message-text-indent)">
+      {editedFiles + ranCommands > 0 ? (
+        <span className="flex items-center gap-2 text-[0.65rem] leading-4 text-muted-foreground/50 tabular-nums">
+          {editedFiles > 0 ? (
+            <span className="inline-flex items-center gap-1">
+              <Codicon name="edit" size="0.7rem" />
+              {editedFiles}
+            </span>
+          ) : null}
+          {ranCommands > 0 ? (
+            <span className="inline-flex items-center gap-1">
+              <Codicon name="terminal" size="0.7rem" />
+              {ranCommands}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
+      {attributionLabel ? (
+        <span
+          className="max-w-full truncate text-[0.65rem] leading-4 text-muted-foreground/60 tabular-nums select-text"
+          title={attributionLabel}
+        >
+          {attributionLabel}
+        </span>
+      ) : null}
       <BranchPickerPrimitive.Root
         className="inline-flex h-6 items-center gap-1 text-xs text-muted-foreground"
         hideWhenSingleBranch

@@ -147,6 +147,27 @@ def stamp_reasoning_tokens(message: MutableMapping[str, Any], tokens: Any) -> No
         message["display_metadata"] = {k: v for k, v in metadata.items() if k != REPLAYED_REASONING_TOKENS}
 
 
+# Which route produced an assistant row: provider slug, model id and endpoint host. Rides
+# ``display_metadata`` like the reasoning count, so every writer/branch/compaction copy keeps it
+# without a schema change; the transcript footer renders it after the reply.
+MODEL_ATTRIBUTION = "model_attribution"
+
+
+def stamp_model_attribution(
+    message: MutableMapping[str, Any], *, provider: Any = None, model: Any = None, base_url: Any = None
+) -> None:
+    """Record the provider/model/endpoint that produced assistant *message*. A missing model clears
+    nothing: the row keeps whatever an earlier stamp (or its persisted copy) already carries."""
+    model_name = str(model or "").strip()
+    if not isinstance(message, MutableMapping) or not model_name:
+        return
+    attribution: dict[str, Any] = {"provider": str(provider or "").strip(), "model": model_name}
+    endpoint = str(base_url or "").strip()
+    if endpoint:
+        attribution["base_url"] = endpoint
+    _set_display_metadata_key(message, MODEL_ATTRIBUTION, attribution)
+
+
 def stamped_reasoning_tokens(message: Any) -> int:
     """The provider-reported reasoning size stamped on *message* (stored row or request copy), else 0."""
     if not isinstance(message, Mapping):

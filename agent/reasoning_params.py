@@ -166,11 +166,16 @@ class ReasoningParamsMixin:
         (``withhold_held_row``) until ``finish_text_response`` publishes it as the final. The row is
         stamped with the response's reasoning count: the replay price of its (encrypted) reasoning."""
         from agent.chat_completion_helpers import build_assistant_message
-        from agent.message_metadata import stamp_reasoning_tokens
+        from agent.message_metadata import stamp_model_attribution, stamp_reasoning_tokens
         from agent.stream_delivery import withhold_held_row
 
         msg = build_assistant_message(self, assistant_message, finish_reason)
         stamp_reasoning_tokens(msg, getattr(self, "_last_response_reasoning_tokens", 0))
+        # The transcript footer names the route that produced this reply, per row — a
+        # mid-session model switch must not relabel earlier answers.
+        stamp_model_attribution(
+            msg, provider=getattr(self, "provider", None), model=getattr(self, "model", None),
+            base_url=getattr(self, "base_url", None))
         return withhold_held_row(self, msg)
 
     def _reasoning_replay_route(self):

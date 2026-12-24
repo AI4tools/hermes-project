@@ -4,6 +4,7 @@ import { formatRefValue } from '@/components/assistant-ui/directive-text'
 import { splitLeadingAttachmentRefs } from '@/components/assistant-ui/reference-kinds'
 import { extractImageRefs } from '@/lib/embedded-images'
 import { parseErrorSurface } from '@/lib/error-surface'
+import { parseModelAttribution } from '@/lib/model-attribution'
 import { dedupeGeneratedImageEchoesInParts } from '@/lib/generated-images'
 import { isTodoToolName } from '@/lib/todos'
 import type { MessageReaction, SessionMessage } from '@/types/hermes'
@@ -211,6 +212,15 @@ function parseDisplayMetadata(metadata: SessionMessage['display_metadata']): nul
   }
 
   return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null
+}
+
+/** The provider/model/endpoint the backend stamped on this reply, for the transcript footer. */
+function modelAttributionField(
+  metadata: SessionMessage['display_metadata']
+): Pick<ChatMessage, 'modelAttribution'> | null {
+  const attribution = parseModelAttribution(parseDisplayMetadata(metadata)?.model_attribution)
+
+  return attribution ? { modelAttribution: attribution } : null
 }
 
 // A micro-compaction merge (`display_metadata.model_only`) is the model's copy of prompts whose originals
@@ -756,6 +766,7 @@ export function toChatMessages(messages: SessionMessage[]): ChatMessage[] {
       role: displayRole,
       parts,
       ...(message.role === 'assistant' && durableComplete !== undefined ? { durableComplete } : {}),
+      ...(message.role === 'assistant' ? modelAttributionField(message.display_metadata) : {}),
       ...(message.display_kind === 'async_delegation_complete' || message.display_kind === 'process_complete'
         ? { asyncResult: asyncResultBody(displayContentForMessage(message.role, message.content || content)) }
         : {}),
