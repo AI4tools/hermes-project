@@ -7,7 +7,6 @@ rewritten into those forms first.
 """
 
 import functools
-from tools.approval_realpath_cache import cached_realpath as _cached_realpath
 import os
 import re
 
@@ -156,7 +155,7 @@ def _rewrite_resolved_user_home(command: str) -> str:
     try:
         # expanduser, realpath, and an explicit HOME — Windows expanduser uses USERPROFILE, not HOME.
         home = os.path.expanduser("~")
-        paths = [home, _cached_realpath(home), os.environ.get("HOME", "")]
+        paths = [home, os.path.realpath(home), os.environ.get("HOME", "")]
         paths += [spelling for path in list(paths) if path for spelling in _msys_drive_spellings(path)]
     except Exception:
         return command
@@ -170,8 +169,7 @@ def _rewrite_resolved_hermes_home(command: str) -> str:
     try:
         from hermes_constants import get_hermes_home
         home = get_hermes_home().expanduser()
-        # Path.resolve() is a realpath syscall per command; the home does not move mid-session.
-        paths = _home_spellings([str(home), _cached_realpath(str(home))], command)
+        paths = _home_spellings([str(home), str(home.resolve(strict=False))], command)
     except Exception:
         return command
     command = _fold_home_prefixes(command, paths, "~/.hermes")
