@@ -5,7 +5,7 @@ import { getLatestSessionMessages } from '@/hermes'
 import { textPart } from '@/lib/chat-messages'
 import { $backgroundStatusBySession, reconcileBackgroundProcesses } from '@/store/composer-status'
 import { $gateway } from '@/store/gateway'
-import { clearNotifications } from '@/store/notifications'
+import { $notifications, clearNotifications } from '@/store/notifications'
 import { $busy, setMessages } from '@/store/session'
 import { $subagentsBySession, upsertSubagent } from '@/store/subagents'
 
@@ -94,8 +94,32 @@ describe('usePromptActions background processes: interrupt vs rewind', () => {
     return handle!
   }
 
-  it('cancelRun interrupts the turn but leaves running background processes and subagents alone', async () => {
-    const requestGateway = vi.fn(async () => ({}) as never)
+  it('treats a timed-out Stop as a lost acknowledgement and retries quietly', async () => {
+    let interruptAttempts = 0
+    const requestGateway = vi.fn(async (method: string) => {
+      if (method === 'session.interrupt') {
+        interruptAttempts += 1
+
+        if (interruptAttempts === 1) {
+          throw new Error('request timed out after 30s: session.interrupt')
+        }
+      }
+
+      return {} as never
+    })
+    $notifications.set([])
+    const handle = await mount(requestGateway)
+
+    await handle.cancelRun()
+    await vi.waitFor(() => expect(interruptAttempts).toBe(2))
+
+    // The optimistic stop stands; the idempotent interrupt is retried off the
+    // UI path, and a lost acknowledgement never becomes a failure toast.
+    expect(handle.state()).toMatchObject({ interrupted: true })
+    expect($notifications.get().filter(notification => notification.kind === 'error')).toHaveLength(0)
+  })
+
+  it('cancelRun interrupts the turn but leaves running background processes and subagents alone', async () => {    const requestGateway = vi.fn(async () => ({}) as never)
     const handle = await mount(requestGateway)
     upsertSubagent(RUNTIME_SESSION_ID, { goal: 'review', status: 'running', subagent_id: 'bg-review', task_index: 0 })
     upsertSubagent(RUNTIME_SESSION_ID, { goal: 'old', status: 'completed', subagent_id: 'done-1', task_index: 1 })

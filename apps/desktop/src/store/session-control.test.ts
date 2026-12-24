@@ -169,6 +169,22 @@ describe('session-control store', () => {
     expect(entry.loading).toBe(false)
   })
 
+  it('treats a timed-out background poll as a missed sample, not a control failure', async () => {
+    applySessionControlSnapshot('s1', FULL_SNAPSHOT)
+    useGateway(
+      vi.fn(async () => {
+        throw new Error('request timed out after 8s: session.control.read')
+      })
+    )
+
+    await expect(refreshSessionControl('s1', { background: true })).resolves.toBeDefined()
+
+    const entry = $sessionControlBySession.get().s1!
+    expect(entry.snapshot!.revision).toBe(FULL_SNAPSHOT.revision)
+    expect(entry.capability).toBe('supported')
+    expect(entry.error).toBeNull()
+  })
+
   it('downgrades a current action method-not-found once, preserves its snapshot, and still rejects', async () => {
     applySessionControlSnapshot('s1', FULL_SNAPSHOT)
     useGateway(

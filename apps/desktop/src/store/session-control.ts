@@ -750,6 +750,15 @@ function isMethodNotFound(error: unknown): boolean {
   return message.toLowerCase().includes('method not found') || message.toLowerCase().includes('method-not-found')
 }
 
+/** Background refreshes ride a short deadline: a stalled gateway must not hold
+ *  a poll for the client's full 30s and then paint "session control
+ *  unavailable" over the composer. The poll retries on its own cadence, so a
+ *  timeout is a missed sample, not a state the user needs to see. */
+const BACKGROUND_READ_TIMEOUT_MS = 8_000
+
+const isRequestTimeout = (error: unknown): boolean =>
+  error instanceof Error && /request timed out/i.test(error.message)
+
 /** Hydrates one session's structured controls; background refreshes never flash a loading state. */
 export async function refreshSessionControl(
   sessionId: string,
@@ -774,7 +783,8 @@ export async function refreshSessionControl(
       sessionId,
       ambientRequestFor(gateway),
       'session.control.read',
-      { session_id: sessionId }
+      { session_id: sessionId },
+      options.background ? BACKGROUND_READ_TIMEOUT_MS : undefined
     )
 
     if (!isCurrent(sessionId, token)) {
@@ -808,6 +818,12 @@ export async function refreshSessionControl(
     if (isSessionGoneForBackgroundPolling(error)) {
       finishGoneRequest(sessionId, token, false)
 
+      return $sessionControlBySession.get()[sessionId]
+    }
+
+    // A timed-out background poll is the transport's problem, not the
+    // session's: keep the last good snapshot and let the next tick retry.
+    if (options.background && isRequestTimeout(error)) {
       return $sessionControlBySession.get()[sessionId]
     }
 

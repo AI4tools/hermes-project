@@ -97,6 +97,12 @@ import {
   withSessionNotFoundResume
 } from './utils'
 
+/** A Stop whose reply was lost to a stalled request: the turn is already marked
+ *  stopped optimistically and `session.interrupt` is idempotent, so this is
+ *  retried off the UI path rather than reported as a failed stop. */
+const isInterruptTimeout = (error: unknown): boolean =>
+  error instanceof Error && /request timed out/i.test(error.message) && /session\.interrupt/.test(error.message)
+
 interface HandoffResult {
   ok: boolean
   error?: string
@@ -825,18 +831,34 @@ export function usePromptActions({
     clearClarifyRequest(undefined, sessionId)
 
     try {
-      await withSessionNotFoundResume(
-        sessionId,
-        selectedStoredSessionIdRef.current,
-        liveId => requestGateway('session.interrupt', { session_id: liveId }),
-        {
-          requestGateway,
-          onRecovered: recoveredId => {
-            activeSessionIdRef.current = recoveredId
-            setActiveSessionId(recoveredId)
+      const requestStop = () =>
+        withSessionNotFoundResume(
+          sessionId,
+          selectedStoredSessionIdRef.current,
+          liveId => requestGateway('session.interrupt', { session_id: liveId }),
+          {
+            requestGateway,
+            onRecovered: recoveredId => {
+              activeSessionIdRef.current = recoveredId
+              setActiveSessionId(recoveredId)
+            }
           }
+        )
+
+      try {
+        await requestStop()
+      } catch (err) {
+        if (!isInterruptTimeout(err)) {
+          throw err
         }
-      )
+
+        // The turn is already marked stopped optimistically. A timed-out reply
+        // is a lost acknowledgement, not a refusal (the handler is idempotent),
+        // so retry once off the UI path instead of painting "Stop failed" over
+        // a turn the user just stopped.
+        void requestStop().catch(() => undefined)
+      }
+
       releaseBusy()
     } catch (err) {
       releaseBusy()
