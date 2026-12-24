@@ -144,9 +144,39 @@ describe('list session-scroll restore', () => {
     expect(root.getAttribute(SESSION_SWITCHING_ATTRIBUTE)).toBeNull()
 
     rerender(surface('b'))
+    const switchedViewport = viewportEl(container)
+    // The restore layout effect runs in the switch's own commit: the transcript
+    // is already parked at the bottom before the frame can paint, under the
+    // masking marker. No intermediate top-of-thread frame exists to see.
+    expect(switchedViewport.scrollTop).toBe(SCROLL_H - CLIENT_H)
     expect(root.getAttribute(SESSION_SWITCHING_ATTRIBUTE)).toBe('true')
 
     await settleScroll(10)
+    expect(root.getAttribute(SESSION_SWITCHING_ATTRIBUTE)).toBeNull()
+    expect(switchedViewport.scrollTop).toBe(SCROLL_H - CLIENT_H)
+  })
+
+  it('clears the switch mask promptly when the incoming chat is already streaming', async () => {
+    // A running bottom target never reports a stable height: streamed tokens
+    // grow scrollHeight every frame, so the restore's 16-frame cap used to hold
+    // the paint mask for ~270–500 ms over a visibly streaming chat (HADESK-620).
+    const surface = (key: string) => (
+      <div data-chat-surface="">
+        <ScrollHarness isRunning messages={sessionMessages(key, 3)} sessionKey={key} />
+      </div>
+    )
+
+    const { container, rerender } = render(surface('a'))
+    const root = container.querySelector<HTMLElement>('[data-chat-surface]')!
+
+    await settleScroll(10)
+    rerender(surface('b'))
+
+    for (let frame = 0; frame < 2; frame += 1) {
+      scrollHeightValue += 120
+      await settleScroll(1)
+    }
+
     expect(root.getAttribute(SESSION_SWITCHING_ATTRIBUTE)).toBeNull()
   })
 
@@ -393,7 +423,93 @@ describe('list session-scroll restore', () => {
       await settleScroll(10)
 
       expect(vp.scrollTop).toBeLessThan(scrollHeightValue - CLIENT_H - 100)
-      expect(vp.scrollTop).toBeGreaterThanOrEqual(readingTop - 1)
+      // The wheel notch itself glides upward another step from readingTop.
+      expect(vp.scrollTop).toBeGreaterThanOrEqual(readingTop - 160 - 1)
+    } finally {
+      unmount()
+      vi.stubGlobal('ResizeObserver', previousObserver)
+    }
+  })
+
+  it('disconnects the restore observer on wheel-up so a streaming resize cannot re-pin to bottom', async () => {
+    const previousObserver = globalThis.ResizeObserver
+    const observers: Array<{
+      callback: ResizeObserverCallback
+      targets: Set<Element>
+      disconnected: boolean
+    }> = []
+
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        targets = new Set<Element>()
+        disconnected = false
+        constructor(public callback: ResizeObserverCallback) {
+          observers.push(this)
+        }
+        observe(target: Element) {
+          this.targets.add(target)
+        }
+        unobserve(target: Element) {
+          this.targets.delete(target)
+        }
+        disconnect() {
+          this.targets.clear()
+          this.disconnected = true
+        }
+      }
+    )
+
+    const messages = sessionMessages('stream-wheel')
+    const { container, unmount } = render(<ScrollHarness messages={messages} sessionKey="stream-wheel" />)
+
+    try {
+      const vp = viewportEl(container)
+      await settleScroll(10)
+      expect(vp.scrollTop).toBeGreaterThanOrEqual(scrollHeightValue - CLIENT_H - 1)
+
+      const deliverContentResize = () => {
+        for (const observer of observers) {
+          const targets = [...observer.targets].filter(el => el.getAttribute('data-slot') === 'aui_thread-content')
+
+          if (targets.length) {
+            observer.callback(
+              targets.map(target => ({ target, contentRect: { height: scrollHeightValue } })) as ResizeObserverEntry[],
+              observer as unknown as ResizeObserver
+            )
+          }
+        }
+      }
+
+      const contentObserversBefore = observers.filter(
+        observer =>
+          !observer.disconnected &&
+          [...observer.targets].some(target => target.getAttribute('data-slot') === 'aui_thread-content')
+      )
+      const raf = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(() => 0)
+
+      try {
+        const readingTop = scrollHeightValue - CLIENT_H - 900
+
+        act(() => {
+          vp.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: -160 }))
+          vp.scrollTop = readingTop
+          vp.dispatchEvent(new Event('scroll'))
+          scrollHeightValue += 120
+          deliverContentResize()
+        })
+
+        expect(contentObserversBefore.some(observer => observer.disconnected)).toBe(true)
+        expect(vp.scrollTop).toBe(readingTop)
+
+        act(() => {
+          scrollHeightValue += 240
+          deliverContentResize()
+        })
+        expect(vp.scrollTop).toBe(readingTop)
+      } finally {
+        raf.mockRestore()
+      }
     } finally {
       unmount()
       vi.stubGlobal('ResizeObserver', previousObserver)

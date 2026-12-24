@@ -1135,6 +1135,16 @@ const ThreadMessageListInner: FC<ThreadMessageListProps> = ({
       lastHeight = height
       applyTarget(node)
 
+      // A running bottom target never reaches a stable height: every streamed
+      // token grows scrollHeight. Waiting for stability kept the paint mask
+      // (data-session-switching) over a visibly streaming chat for the whole
+      // frame cap (~270–500 ms) — HADESK-620. The initial apply already glued
+      // the viewport to the bottom; release after that first frame and let
+      // bottom-follow handle the growth.
+      if (frame === 0 && target.kind === 'bottom' && isRunningRef.current) {
+        releaseSwitching()
+      }
+
       // Most session switches are synchronous and stabilize within 2 frames;
       // the old 90-frame ceiling was for slow async image loads. Cap at 15
       // frames to minimize the settle-loop racing markdown paint on every switch.
@@ -1217,7 +1227,15 @@ const ThreadMessageListInner: FC<ThreadMessageListProps> = ({
       restoreFromBottomRef.current = el.scrollHeight - el.scrollTop
     }
 
-    cancelRestoreRef.current = target.kind === 'offset' ? cancelRestore : () => resizeObserver.disconnect()
+    cancelRestoreRef.current =
+      target.kind === 'offset'
+        ? cancelRestore
+        : () => {
+            resizeObserver.disconnect()
+            // Streaming / timeline reveal took the transcript over. The mask
+            // existed to hide this restore; it must not outlive it.
+            releaseSwitching()
+          }
 
     const onWheel = (event: WheelEvent) => {
       resizeObserver.disconnect()
@@ -1273,6 +1291,7 @@ const ThreadMessageListInner: FC<ThreadMessageListProps> = ({
     // It preventDefaults the wheel, so the viewport only moves by our steps.
     const smoothScroll = createSmoothScroll(el)
     el.addEventListener('wheel', smoothScroll.onWheel, { passive: false })
+    el.addEventListener('wheel', onWheel, { passive: true })
     el.addEventListener('pointerdown', smoothScroll.cancel, { passive: true })
     el.addEventListener('keydown', smoothScroll.cancel)
     el.addEventListener('scroll', onScroll, { passive: true })

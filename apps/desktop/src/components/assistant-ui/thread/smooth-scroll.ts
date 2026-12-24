@@ -6,9 +6,11 @@
 // retreated notch by notch.
 //
 // This controller instead keeps ONE number — the target — and drives the
-// viewport towards it with a spring (accelerate, peak, decelerate). When the
-// content height changes mid-flight (a row materialises), the target is shifted
-// by the same delta, so the animation never fights the owner's anchoring.
+// viewport towards it with a spring (accelerate, peak, decelerate). When an
+// external scroll adjustment (browser scroll anchoring, a materialised row
+// above the viewport) actually moves the viewport, the drift is adopted by
+// shifting the target; bottom growth alone leaves scrollTop unchanged, so it
+// never pulls the target toward the bottom.
 
 export interface SmoothScrollOptions {
   /** Multiplier applied to the wheel delta. 1 = native page, 1.4 = a bit further. */
@@ -31,11 +33,29 @@ export interface SmoothScroll {
 }
 
 export const SMOOTH_SCROLL_DEFAULTS = {
-  gain: 1.4,
+  gain: 1,
   stiffness: 260,
-  damping: 34,
-  maxVelocity: 6000
+  damping: 40,
+  maxVelocity: 2400
 } as const
+
+/** A real mouse notch. Below this (and pixel-mode) the input is a trackpad: the platform already
+ *  smooths it, and damping it a second time is what made the view fly. */
+export const SMOOTH_SCROLL_MIN_NOTCH = 50
+
+/** One wheel event may contribute at most this many pixels, however fast the flick. */
+export const SMOOTH_SCROLL_MAX_STEP = 160
+
+/** How far ahead of the view a burst may accumulate, in viewport heights. */
+export const SMOOTH_SCROLL_MAX_AHEAD_SCREENS = 0.8
+
+export function isDiscreteWheelNotch(event: Pick<WheelEvent, 'deltaMode' | 'deltaY'>): boolean {
+  return event.deltaMode === 1 || Math.abs(event.deltaY) >= SMOOTH_SCROLL_MIN_NOTCH
+}
+
+export function clampWheelStep(delta: number): number {
+  return Math.max(-SMOOTH_SCROLL_MAX_STEP, Math.min(SMOOTH_SCROLL_MAX_STEP, delta))
+}
 
 /** One spring step. Pure, so the physics are unit-testable without a DOM. */
 export function springStep(
@@ -69,6 +89,30 @@ export function wheelPx(event: Pick<WheelEvent, 'deltaMode' | 'deltaY'>, viewpor
   return event.deltaY
 }
 
+/**
+ * Is the wheel aimed at a nested vertical scroller (the thinking block, a code fence, a diff card)
+ * rather than the transcript? Those keep their own native scrolling; swallowing their notches moved
+ * the transcript instead and made the block feel frozen. Native overflow chaining still carries the
+ * wheel to the transcript once the inner block reaches an edge.
+ */
+export function hasInnerVerticalScroller(target: EventTarget | null, root: HTMLElement): boolean {
+  let node: Element | null = target instanceof Element ? target : null
+
+  while (node && node !== root) {
+    if (node instanceof HTMLElement) {
+      const overflowY = getComputedStyle(node).overflowY
+
+      if ((overflowY === 'auto' || overflowY === 'scroll') && node.scrollHeight > node.clientHeight + 1) {
+        return true
+      }
+    }
+
+    node = node.parentElement
+  }
+
+  return false
+}
+
 export function createSmoothScroll(el: HTMLElement, options: SmoothScrollOptions = {}): SmoothScroll {
   const gain = options.gain ?? SMOOTH_SCROLL_DEFAULTS.gain
   const stiffness = options.stiffness ?? SMOOTH_SCROLL_DEFAULTS.stiffness
@@ -84,7 +128,6 @@ export function createSmoothScroll(el: HTMLElement, options: SmoothScrollOptions
   let raf = 0
   let running = false
   let lastFrame = 0
-  let lastHeight = el.scrollHeight
 
   const maxScroll = () => Math.max(0, el.scrollHeight - el.clientHeight)
   const clamp = (value: number) => Math.min(maxScroll(), Math.max(0, value))
@@ -105,21 +148,18 @@ export function createSmoothScroll(el: HTMLElement, options: SmoothScrollOptions
     position = el.scrollTop
   }
 
-  // A row materialising above the viewport grows scrollHeight; shifting the
-  // target by the same delta keeps the animation anchored where the user aimed
-  // instead of letting the owner's restore drag it backwards.
-  const syncAnchor = () => {
-    const height = el.scrollHeight
+  // Reconcile against the viewport's ACTUAL position rather than height deltas.
+  // Browser scroll anchoring (rows above the viewport materialising) and other
+  // external writers move scrollTop without us; adopt that drift so the glide
+  // stays where the viewer sees it. Streaming growth at the bottom leaves
+  // scrollTop untouched, so the target is NOT shifted down toward it.
+  const reconcile = () => {
+    const actual = el.scrollTop
+    const drift = actual - position
 
-    if (height === lastHeight) {
-      return
-    }
-
-    const delta = height - lastHeight
-    lastHeight = height
-
-    if (running) {
-      target = clamp(target + delta)
+    if (Math.abs(drift) > 0.5) {
+      target = clamp(target + drift)
+      position = clamp(actual)
     }
   }
 
@@ -130,10 +170,12 @@ export function createSmoothScroll(el: HTMLElement, options: SmoothScrollOptions
 
     const dt = lastFrame ? (now - lastFrame) / 1000 : 1 / 60
     lastFrame = now
-    syncAnchor()
+    position = clamp(position)
+    target = clamp(target)
+    reconcile()
 
     const next = springStep(position, velocity, target, dt, stiffness, damping, maxVelocity)
-    position = next.position
+    position = clamp(next.position)
     velocity = next.velocity
     el.scrollTop = position
 
@@ -154,7 +196,6 @@ export function createSmoothScroll(el: HTMLElement, options: SmoothScrollOptions
 
     running = true
     lastFrame = 0
-    lastHeight = el.scrollHeight
     raf = requestAnimationFrame(frame)
   }
 
@@ -164,9 +205,27 @@ export function createSmoothScroll(el: HTMLElement, options: SmoothScrollOptions
       return
     }
 
-    const delta = wheelPx(event, el.clientHeight)
+    // A nested scroller (thinking block, code fence, diff card) owns its own wheel until it
+    // hits an edge; preventDefault here would scroll the transcript under the pointer instead.
+    if (hasInnerVerticalScroller(event.target, el)) {
+      return
+    }
+
+    // Trackpad / inertia: the platform already smooths it. Damping it again compounded the
+    // motion into a fly-away, so anything that is not a discrete notch stays native.
+    if (!isDiscreteWheelNotch(event)) {
+      return
+    }
+
+    const delta = clampWheelStep(wheelPx(event, el.clientHeight))
 
     if (!delta) {
+      return
+    }
+
+    // A downward notch while the view is pinned to the bottom (a streaming turn's follow lock)
+    // has nowhere to go; taking it over only fought the owner's re-pin and jumped the view.
+    if (delta > 0 && el.scrollHeight - el.scrollTop - el.clientHeight <= 2) {
       return
     }
 
@@ -184,7 +243,10 @@ export function createSmoothScroll(el: HTMLElement, options: SmoothScrollOptions
       velocity = 0
     }
 
-    target = clamp(target + delta * gain)
+    // Cap how far one burst can run ahead of the view: a fast flick accumulated a target
+    // several screens away and the spring then travelled there.
+    const ahead = Math.max(160, el.clientHeight * SMOOTH_SCROLL_MAX_AHEAD_SCREENS)
+    target = clamp(Math.min(Math.max(target + delta * gain, target - ahead), target + ahead))
     start()
   }
 

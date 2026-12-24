@@ -89,6 +89,8 @@ import { SessionActionsMenu, SessionContextMenu } from './sidebar/session-action
 import { lastVisibleMessageIsUser } from './thread-loading'
 
 import { ChatView } from '.'
+import { usePaneVisible } from '@/components/pane-shell/pane-visibility'
+import { $recentlyVisibleSessions, noteSessionVisible, sessionPaneShouldMount } from '@/store/session-mount-lru'
 
 const NO_MESSAGES: ChatMessage[] = []
 
@@ -455,6 +457,31 @@ function TileChat({
       </ComposerScopeProvider>
     </SessionViewProvider>
   )
+}
+
+/**
+ * Mounts a tile's ChatView only while it is visible or one of the most recently viewed sessions.
+ *
+ * Hidden-but-mounted tiles are what made memory grow with every session ever opened: each keeps a
+ * full transcript tree, markdown caches and its stream wiring. Older hidden tiles now unmount and
+ * rehydrate from the backend on reveal — drafts, the composer queue and the scroll target survive
+ * outside React, so only the DOM/caches are rebuilt.
+ */
+export function MountedSessionTilePane({ storedSessionId }: { storedSessionId: string }) {
+  const visible = usePaneVisible()
+  const recent = useStore($recentlyVisibleSessions)
+
+  useEffect(() => {
+    if (visible) {
+      noteSessionVisible(storedSessionId)
+    }
+  }, [visible, storedSessionId])
+
+  if (!sessionPaneShouldMount(storedSessionId, visible, recent)) {
+    return <div aria-hidden className="size-full" data-session-pane-unmounted={storedSessionId} />
+  }
+
+  return <SessionTilePane storedSessionId={storedSessionId} />
 }
 
 export function SessionTilePane({ storedSessionId }: { storedSessionId: string }) {
@@ -1029,7 +1056,7 @@ export const watchSessionTiles = paneMirror<SessionTile>({
     $sessionTiles.get().some(tile => tile.storedSessionId === storedSessionId && tile.workspaceTabTitle) ? null : (
       <SessionDraftTitle scope={storedSessionId} />
     ),
-  render: storedSessionId => <SessionTilePane storedSessionId={storedSessionId} />,
+  render: storedSessionId => <MountedSessionTilePane storedSessionId={storedSessionId} />,
   tabWrap: (storedSessionId, tab) => <SessionTabMenu {...tileTabTarget(storedSessionId)}>{tab}</SessionTabMenu>,
   tabActions: storedSessionId => props => <SessionTabActionsMenu {...props} {...tileTabTarget(storedSessionId)} />,
   // A tile's tab drags like a sidebar row — stack / split / drop-to-link — with

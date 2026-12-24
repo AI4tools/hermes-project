@@ -57,12 +57,65 @@ function scheduleMicrotask(cb: () => void): void {
   void Promise.resolve().then(cb)
 }
 
-export function useEnterAnimation(enabled: boolean, animationKey?: string): (el: HTMLElement | null) => void {
+export interface EnterAnimationOptions {
+  /** Axis the element slides along. Defaults to `'y'`. */
+  axis?: 'x' | 'y'
+  /** Starting offset from rest, as a CSS length. Defaults to `'0.375rem'`. */
+  distance?: string
+  /** Duration in milliseconds. Defaults to `180`. */
+  duration?: number
+  /** CSS easing function. Defaults to `'cubic-bezier(0.16, 1, 0.3, 1)'`. */
+  easing?: string
+  /**
+   * When set, the element additionally reveals by unclipping from a short top
+   * strip of this CSS height (px or rem) to its full height. No opacity is
+   * animated; the opening clip is applied only when the element is taller.
+   */
+  revealHeight?: string
+}
+
+const DEFAULT_ENTER_ANIMATION: Required<Omit<EnterAnimationOptions, 'revealHeight'>> = {
+  axis: 'y',
+  distance: '0.375rem',
+  duration: 180,
+  easing: 'cubic-bezier(0.16, 1, 0.3, 1)'
+}
+
+const REVEAL_HEIGHT_RE = /^\s*([0-9]*\.?[0-9]+)\s*(px|rem)\s*$/i
+
+function resolveRevealPx(value: string): number {
+  const match = REVEAL_HEIGHT_RE.exec(value)
+
+  if (!match) {
+    return 16
+  }
+
+  const amount = Number.parseFloat(match[1])
+
+  if (match[2].toLowerCase() === 'px') {
+    return amount
+  }
+
+  const rootSize =
+    typeof window !== 'undefined'
+      ? Number.parseFloat(window.getComputedStyle(document.documentElement).fontSize)
+      : Number.NaN
+
+  return amount * (Number.isFinite(rootSize) && rootSize > 0 ? rootSize : 16)
+}
+
+export function useEnterAnimation(
+  enabled: boolean,
+  animationKey?: string,
+  options?: EnterAnimationOptions
+): (el: HTMLElement | null) => void {
   const enabledRef = useRef(enabled)
   const keyRef = useRef(animationKey)
+  const optionsRef = useRef(options)
 
   enabledRef.current = enabled
   keyRef.current = animationKey
+  optionsRef.current = options
 
   return useCallback((el: HTMLElement | null) => {
     if (!el || !enabledRef.current || typeof window === 'undefined') {
@@ -89,11 +142,58 @@ export function useEnterAnimation(enabled: boolean, animationKey?: string): (el:
     // transform-only and fill is 'backwards': the offset applies on the first
     // frame and then the effect releases instead of holding a filled
     // transform (and its compositor layer) for the life of the node.
-    el.animate([{ transform: 'translateY(0.375rem)' }, { transform: 'translateY(0)' }], {
-      duration: 180,
-      easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+    //
+    // The axis is configurable: tool/footer rows rise from below (the default
+    // Y slide), while a newly sent user message enters from the right without
+    // ever passing through opacity 0, so a hidden or paused window still shows
+    // the row at its resting visibility.
+    const options = optionsRef.current
+    const axis = options?.axis ?? DEFAULT_ENTER_ANIMATION.axis
+    const distance = options?.distance ?? DEFAULT_ENTER_ANIMATION.distance
+    const duration = options?.duration ?? DEFAULT_ENTER_ANIMATION.duration
+    const easing = options?.easing ?? DEFAULT_ENTER_ANIMATION.easing
+    const translate = axis === 'x' ? 'translateX' : 'translateY'
+    const frames: Keyframe[] = [{ transform: `${translate}(${distance})` }, { transform: `${translate}(0)` }]
+
+    let clipped = false
+
+    if (options?.revealHeight) {
+      const revealPx = resolveRevealPx(options.revealHeight)
+      const height = el.getBoundingClientRect().height
+
+      if (height > revealPx + 1) {
+        clipped = true
+        frames[0] = { ...frames[0], clipPath: `inset(0px 0px ${Math.round(height - revealPx)}px 0px)` }
+        frames[1] = { ...frames[1], clipPath: 'inset(0px 0px 0px 0px)' }
+      }
+    }
+
+    const animation = el.animate(frames, {
+      duration,
+      easing,
       fill: 'backwards'
     })
+
+    if (clipped && typeof animation?.finish === 'function') {
+      // If the document timeline is paused the clip stays applied; finish the
+      // one-shot effect (which releases the backwards fill) on a timer.
+      const releaseTimer = window.setTimeout(() => {
+        try {
+          if (animation.playState !== 'finished') {
+            animation.finish()
+          }
+        } catch {
+          // Nothing else to do: the effect is one-shot and non-essential.
+        }
+      }, duration + 250)
+
+      const clearRelease = () => window.clearTimeout(releaseTimer)
+
+      if (typeof animation.addEventListener === 'function') {
+        animation.addEventListener('finish', clearRelease)
+        animation.addEventListener('cancel', clearRelease)
+      }
+    }
 
     if (key) {
       // In React StrictMode the first mount can be immediately torn down.
