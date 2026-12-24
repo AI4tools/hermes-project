@@ -1016,6 +1016,36 @@ export const frOverrides = {
       reasoningCollapsedTitle: 'Réduire le raisonnement par défaut',
       reasoningCollapsedDesc:
         "Conserver le raisonnement diffusé en continu sans le développer tant que vous ne l'ouvrez pas.",
+      timelineDetails: {
+        title: 'Détails de la chronologie',
+        desc: 'Choisissez la quantité d’activité affichée dans la conversation. Les messages restent visibles.',
+        custom: 'Personnalisez le regroupement et le repli de chaque catégorie d’activité.',
+        group: 'Grouper',
+        collapse: 'Replier',
+        show: 'Afficher',
+        hide: 'Masquer',
+        levels: {
+          minimal: 'Minimal',
+          balanced: 'Équilibré',
+          detailed: 'Détaillé',
+          full: 'Complet'
+        },
+        levelDescriptions: {
+          minimal: 'Seuls les sous-agents restent visibles ; tout le reste est replié en résumés.',
+          balanced: 'Le shell et la réflexion se replient par défaut ; les modifications et les sous-agents restent ouverts.',
+          detailed: 'Toute l’activité reste visible, avec shell, modifications, réflexion et sous-agents déployés.',
+          full: 'Afficher toute l’activité sans regroupement ni repli.'
+        },
+        categories: {
+          shell: 'Shell',
+          edit: 'Modifications',
+          thinking: 'Réflexion',
+          subagent: 'Sous-agents',
+          notices: 'Notifications',
+          otherTools: 'Autres outils',
+          notes: 'Notes'
+        }
+      },
       uiScaleTitle: "Échelle de l'interface",
       uiScaleDesc: (percent: number) =>
         `Redimensionne le texte et les contrôles dans toute l'application. Cmd/Ctrl avec +, - et 0 fonctionne aussi. Actuel : ${percent}%.`,
@@ -3290,6 +3320,7 @@ export const frOverrides = {
       `Le navigateur ne peut pas enregistrer une archive de profil. Sur l'hôte Hermes, exécutez : hermes profile export ${name}`,
     allProfiles: 'Tous les profils',
     showAllProfiles: 'Afficher tous les profils',
+    allGateways: 'Afficher toutes les gateways',
     notServedHere: 'Non proposé ici',
     switchToProfile: name => `Basculer vers ${name}`,
     switchToConnection: name => `Basculer vers ${name}`,
@@ -3748,6 +3779,8 @@ export const frOverrides = {
       openInSplit: 'Ouvrir en split',
       copyIdFailed: "Impossible de copier l'ID de session",
       sessionActions: 'Actions de session',
+      collapseBranches: 'Réduire les branches',
+      expandBranches: 'Développer les branches',
       sessionRunning: 'Session en cours',
       needsInput: 'Nécessite votre saisie',
       waitingForAnswer: 'En attente de votre réponse',
@@ -4936,6 +4969,15 @@ export const frOverrides = {
       thought: 'A réfléchi',
       thoughtBriefly: 'A réfléchi brièvement',
       thoughtFor: duration => `A réfléchi pendant ${duration}`,
+      activitySummary: (thoughts, commands, analyses, edits, searches) => {
+        const parts: string[] = []
+        if (thoughts > 0) parts.push(`${thoughts} ${thoughts === 1 ? 'pensée' : 'pensées'}`)
+        if (commands > 0) parts.push(`${commands} ${commands === 1 ? 'commande' : 'commandes'}`)
+        if (analyses > 0) parts.push(`${analyses} ${analyses === 1 ? 'analyse' : 'analyses'}`)
+        if (edits > 0) parts.push(`${edits} ${edits === 1 ? 'modification' : 'modifications'}`)
+        if (searches > 0) parts.push(`${searches} ${searches === 1 ? 'recherche' : 'recherches'}`)
+        return parts.length > 0 ? `A utilisé ${parts.join(', ')}` : 'Aucune action utilisée'
+      },
       turnDuration: duration => `Ce tour a duré ${duration}`,
       today: time => `Aujourd'hui, ${time}`,
       yesterday: time => `Hier, ${time}`,

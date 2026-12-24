@@ -52,7 +52,7 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
   'hermes.desktop.statusbarVisible.v2',
   // Transcript and tools.
   'hermes.desktop.hideThreadTimeline',
-  'hermes.desktop.reasoning.collapsedByDefault',
+  'hermes.desktop.reasoning.collapsedByDefault.v2',
   'hermes.desktop.toolView.hideCodeDiffs',
   'hermes.desktop.toolView.technical',
   // Shell, panes and behaviour.

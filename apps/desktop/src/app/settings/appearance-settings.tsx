@@ -32,7 +32,6 @@ import { $showModelPricing, setShowModelPricing } from '@/store/model-pricing'
 import { notifyError } from '@/store/notifications'
 import { $activeGatewayProfile, $profiles, normalizeProfileKey } from '@/store/profile'
 import { $reactionsEnabled, setReactionsEnabled } from '@/store/reactions-enabled'
-import { $reasoningCollapsedByDefault, setReasoningCollapsedByDefault } from '@/store/reasoning-disclosure'
 import { $sessionListDensity, type SessionListDensity, setSessionListDensity } from '@/store/session-list-density'
 import { $tabStripDefault, setTabStripDefault, type TabStripDefault } from '@/store/tabstrip-prefs'
 import { $textDirection, setTextDirection, TEXT_DIRECTIONS, type TextDirection } from '@/store/text-direction'
@@ -86,6 +85,7 @@ import { PetSettings } from './pet-settings'
 import { ListRow, RowFootnoteAction, SectionHeading, SettingsContent, ToggleRow } from './primitives'
 import { SETTING_IDS, settingElementId } from './settings-manifest'
 import { TerminalFontSetting } from './terminal-font-setting'
+import { TimelineDetailsSettings } from './timeline-details-settings'
 import { useSettingDeepLink } from './use-setting-deep-link'
 
 // display.resume_last_session lives in the backend config record (shared with
@@ -418,8 +418,6 @@ export function AppearanceSettings({ subpage }: AppearanceSettingsProps = {}) {
   const hideCodeDiffs = useStore($hideCodeDiffs)
   const hideCodeDiffsShadowed = useStore($modeShadowed('hideCodeDiffs'))
   const hideThreadTimeline = useStore($hideThreadTimeline)
-  const reasoningCollapsedByDefault = useStore($reasoningCollapsedByDefault)
-  const reasoningCollapsedShadowed = useStore($modeShadowed('reasoningCollapsedByDefault'))
   const interfaceMode = useStore($interfaceMode)
   const sessionListDensity = useStore($sessionListDensity)
   const tabStripDefault = useStore($tabStripDefault)
@@ -1051,13 +1049,9 @@ export function AppearanceSettings({ subpage }: AppearanceSettingsProps = {}) {
           )}
 
           {show('chat-display') && (
-            <ToggleRow
-              checked={reasoningCollapsedByDefault}
-              description={withModeNote(a.reasoningCollapsedDesc, reasoningCollapsedShadowed)}
-              id={settingElementId(ids.reasoningCollapsed)}
-              label={a.reasoningCollapsedTitle}
-              onChange={setReasoningCollapsedByDefault}
-            />
+            <div id={settingElementId(ids.timelineDetails)}>
+              <TimelineDetailsSettings thinkingRowId={settingElementId(ids.reasoningCollapsed)} />
+            </div>
           )}
 
           {show('chat-display') && (

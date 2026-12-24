@@ -1,5 +1,6 @@
 import { MessagePrimitive, useAuiState } from '@assistant-ui/react'
-import { type FC, useState } from 'react'
+import { useStore } from '@nanostores/react'
+import type { FC } from 'react'
 
 import { MarkdownTextContent } from '@/components/assistant-ui/markdown-text'
 import { messageContentText } from '@/components/assistant-ui/thread/content'
@@ -12,6 +13,8 @@ import { ToolIcon } from '@/components/ui/tool-icon'
 import { useI18n } from '@/i18n'
 import { LinkifiedText } from '@/lib/external-link'
 import { cn } from '@/lib/utils'
+import { $timelineDetails } from '@/store/timeline-details'
+import { $transcriptOpen, setTranscriptOpen } from '@/store/transcript-disclosure'
 
 const SLASH_STATUS_RE = /^slash:(?<command>\/[^\n]+)\n(?<output>[\s\S]*)$/
 const STEER_NOTE_RE = /^steer:(?<text>[\s\S]+)$/
@@ -27,7 +30,14 @@ interface BackgroundResultProps {
 }
 
 export const BackgroundResult: FC<BackgroundResultProps> = ({ text, report, process }) => {
-  const [open, setOpen] = useState(false)
+  const messageId = useAuiState(s => s.message.id)
+  const persistedOpen = useStore($transcriptOpen(`notice:${messageId}`))
+  const open = persistedOpen ?? false
+  const timelineDetails = useStore($timelineDetails)
+
+  if (!timelineDetails.categories.notices.visible) {
+    return null
+  }
 
   return (
     <div
@@ -36,7 +46,7 @@ export const BackgroundResult: FC<BackgroundResultProps> = ({ text, report, proc
     >
       <div data-conversation-scaffold="">
         <ScaffoldRow
-          onToggle={report ? () => setOpen(!open) : undefined}
+          onToggle={report ? () => setTranscriptOpen(`notice:${messageId}`, !open) : undefined}
           open={open}
           trailing={
             <>

@@ -449,7 +449,7 @@ describe('live tool run', () => {
     rerender(<GroupHarness message={{ ...next, status: { type: 'complete', reason: 'stop' } }} />)
     await waitFor(() => expect(toggle().getAttribute('aria-expanded')).toBe('true'))
     fireEvent.click(toggle())
-    expect(container.querySelectorAll('[data-tool-row]')).toHaveLength(0)
+    await waitFor(() => expect(container.querySelectorAll('[data-tool-row]')).toHaveLength(0))
   })
 
   it('updates named skill summaries when identifying arguments arrive late', async () => {

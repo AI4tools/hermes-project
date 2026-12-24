@@ -26,9 +26,11 @@ import { triggerHaptic } from '@/lib/haptics'
 import { StopFilled } from '@/lib/icons'
 import { LruCache } from '@/lib/lru-cache'
 import { $touchPointer, isTouchInteraction } from '@/lib/touch-interaction'
+import { useEnterAnimation } from '@/lib/use-enter-animation'
 import { cn } from '@/lib/utils'
 import { $gateway } from '@/store/gateway'
 import { notifyThreadEditOpen } from '@/store/thread-scroll'
+import { $timelineDetails } from '@/store/timeline-details'
 import { isWatchWindow } from '@/store/windows'
 
 /** True when the user has a live text highlight (drag-select / triple-click). */
@@ -41,10 +43,12 @@ export function hasTextSelection(): boolean {
 export function StickyHumanMessageContainer({
   attachments,
   children,
+  enterRef,
   messageId
 }: {
   attachments?: ReactNode
   children: ReactNode
+  enterRef?: (el: HTMLDivElement | null) => void
   messageId?: string
 }) {
   return (
@@ -58,6 +62,7 @@ export function StickyHumanMessageContainer({
         data-message-id={messageId}
         data-role="user"
         data-slot="aui_user-message-root"
+        ref={enterRef}
       >
         {children}
       </div>
@@ -463,6 +468,7 @@ export const UserMessage: FC<{
   const { t } = useI18n()
   const copy = t.assistant.thread
   const touch = useStore($touchPointer)
+  const timelineDetails = useStore($timelineDetails)
   const messageId = useAuiState(s => s.message.id)
   const content = useAuiState(s => s.message.content)
   const messageText = messageContentText(content)
@@ -479,6 +485,23 @@ export const UserMessage: FC<{
 
     return null
   })
+
+  const isLatestUser = messageId === latestUserId
+  // Newly sent prompts slide in from the right while the turn runs. The
+  // callback ref attaches to the sticky container directly (no extra wrapper
+  // element, which would become the sticky containing block), and the
+  // transform-only WAAPI effect finishes and releases.
+  const enterRef = useEnterAnimation(
+    isLatestUser && threadRunning,
+    messageId ? `user-message:${messageId}` : undefined,
+    {
+      axis: 'x',
+      distance: '0.75rem',
+      duration: 260,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      revealHeight: '1.5rem'
+    }
+  )
 
   const runtimeUserOrdinal = useAuiState(s => threadUserOrdinal(s.thread.messages, s.message.id))
 
@@ -521,6 +544,10 @@ export const UserMessage: FC<{
 
   // Agent-to-agent delivery, not a human prompt — attributed inter-agent card.
   if (AGENT_MESSAGE_RE.test(messageText.trim())) {
+    if (!timelineDetails.categories.notes.visible) {
+      return null
+    }
+
     return (
       <MessagePrimitive.Root
         className="flex w-full min-w-0 flex-col items-stretch pb-(--conversation-turn-gap)"
@@ -534,7 +561,6 @@ export const UserMessage: FC<{
 
   const hasBody = messageText.trim().length > 0
   const chipOnlyTurn = isChipOnlyTurn(hasBody, attachmentRefs)
-  const isLatestUser = messageId === latestUserId
   const showStop = !readOnly && isLatestUser && threadRunning && Boolean(onCancel)
   // Restore (re-run this exact prompt) is available everywhere the Stop button
   // isn't — including mid-stream on older prompts, since the action interrupts
@@ -588,6 +614,7 @@ export const UserMessage: FC<{
             </div>
           ) : null
         }
+        enterRef={enterRef}
         messageId={messageId}
       >
         <ActionBarPrimitive.Root className="relative w-full max-w-full" data-slot="aui_user-bubble-actions">

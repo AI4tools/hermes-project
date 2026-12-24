@@ -1014,6 +1014,36 @@ export const esOverrides = {
       hideThreadTimelineDesc: 'Oculta las barras de navegación del borde derecho de cada conversación.',
       reasoningCollapsedTitle: 'Contraer el razonamiento por defecto',
       reasoningCollapsedDesc: 'Mantiene disponible el razonamiento transmitido sin expandirlo hasta que lo abras.',
+      timelineDetails: {
+        title: 'Detalles de la cronología',
+        desc: 'Elige cuánta actividad se muestra en la conversación. Los mensajes siguen visibles.',
+        custom: 'Personaliza cómo se agrupan y contraen las distintas categorías de actividad.',
+        group: 'Agrupar',
+        collapse: 'Contraer',
+        show: 'Mostrar',
+        hide: 'Ocultar',
+        levels: {
+          minimal: 'Mínimo',
+          balanced: 'Equilibrado',
+          detailed: 'Detallado',
+          full: 'Completo'
+        },
+        levelDescriptions: {
+          minimal: 'Solo los subagentes siguen visibles; el resto se pliega en resúmenes.',
+          balanced: 'Shell y razonamiento se contraen por defecto; las ediciones y los subagentes quedan abiertos.',
+          detailed: 'Toda la actividad sigue visible, con shell, ediciones, razonamiento y subagentes expandidos.',
+          full: 'Mostrar toda la actividad sin agrupar y completamente expandida.'
+        },
+        categories: {
+          shell: 'Shell',
+          edit: 'Edición',
+          thinking: 'Razonamiento',
+          subagent: 'Subagentes',
+          notices: 'Avisos',
+          otherTools: 'Otras herramientas',
+          notes: 'Notas'
+        }
+      },
       uiScaleTitle: 'Escala de la interfaz',
       uiScaleDesc: percent =>
         `Escala el texto y los controles de toda la app. También funciona Cmd/Ctrl con +, - y 0. Actual: ${percent}%.`,
@@ -3273,6 +3303,7 @@ export const esOverrides = {
       `El navegador no puede guardar un archivo de perfil. En el host de Hermes, ejecuta: hermes profile export ${name}`,
     allProfiles: 'Todos los perfiles',
     showAllProfiles: 'Mostrar todos los perfiles',
+    allGateways: 'Mostrar todos los gateways',
     notServedHere: 'No se ofrece aquí',
     switchToProfile: name => `Cambiar a ${name}`,
     switchToConnection: name => `Cambiar a ${name}`,
@@ -3730,6 +3761,8 @@ export const esOverrides = {
       openInSplit: 'Abrir en vista dividida',
       copyIdFailed: 'No se pudo copiar el ID de sesión',
       sessionActions: 'Acciones de sesión',
+      collapseBranches: 'Contraer ramas',
+      expandBranches: 'Expandir ramas',
       sessionRunning: 'Sesión en ejecución',
       needsInput: 'Necesita tu respuesta',
       waitingForAnswer: 'Esperando tu respuesta',
@@ -4911,6 +4944,15 @@ export const esOverrides = {
       thought: 'Pensamiento',
       thoughtBriefly: 'Pensó brevemente',
       thoughtFor: duration => `Pensó durante ${duration}`,
+      activitySummary: (thoughts, commands, analyses, edits, searches) => {
+        const parts: string[] = []
+        if (thoughts > 0) parts.push(`${thoughts} ${thoughts === 1 ? 'pensamiento' : 'pensamientos'}`)
+        if (commands > 0) parts.push(`${commands} ${commands === 1 ? 'comando' : 'comandos'}`)
+        if (analyses > 0) parts.push(`${analyses} ${analyses === 1 ? 'análisis' : 'análisis'}`)
+        if (edits > 0) parts.push(`${edits} ${edits === 1 ? 'edición' : 'ediciones'}`)
+        if (searches > 0) parts.push(`${searches} ${searches === 1 ? 'búsqueda' : 'búsquedas'}`)
+        return parts.length > 0 ? `Usó ${parts.join(', ')}` : 'No usó acciones'
+      },
       turnDuration: duration => `Este turno tomó ${duration}`,
       today: time => `Hoy, ${time}`,
       yesterday: time => `Ayer, ${time}`,

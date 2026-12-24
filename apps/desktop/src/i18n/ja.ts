@@ -1844,6 +1844,7 @@ export const jaOverrides = {
       `ブラウザーではプロファイルのアーカイブを保存できません。Hermes ホストで次を実行してください: hermes profile export ${name}`,
     allProfiles: 'すべてのプロファイル',
     showAllProfiles: 'すべてのプロファイルを表示',
+    allGateways: 'すべてのゲートウェイを表示',
     notServedHere: 'ここでは提供されていません',
     switchToProfile: name => `${name} に切り替え`,
     switchToConnection: name => `${name} に切り替え`,
@@ -2275,6 +2276,8 @@ export const jaOverrides = {
       copyIdFailed: 'セッション ID をコピーできませんでした',
 
       sessionActions: 'セッションアクション',
+      collapseBranches: 'ブランチを折りたたむ',
+      expandBranches: 'ブランチを展開',
       sessionRunning: 'セッション実行中',
       needsInput: '入力が必要です',
       waitingForAnswer: '回答を待っています',
@@ -3358,6 +3361,15 @@ export const jaOverrides = {
       thought: '思考済み',
       thoughtBriefly: '少し思考',
       thoughtFor: duration => `${duration} 思考`,
+      activitySummary: (thoughts, commands, analyses, edits, searches) => {
+        const items: string[] = []
+        if (thoughts > 0) items.push(`${thoughts} 件の思考`)
+        if (commands > 0) items.push(`${commands} 件のコマンド`)
+        if (analyses > 0) items.push(`${analyses} 件の分析`)
+        if (edits > 0) items.push(`${edits} 件の編集`)
+        if (searches > 0) items.push(`${searches} 件の検索`)
+        return items.length > 0 ? `使用しました: ${items.join('、')}` : '操作はありませんでした'
+      },
       turnDuration: duration => `このターンの所要時間: ${duration}`,
       today: time => `今日 ${time}`,
       yesterday: time => `昨日 ${time}`,

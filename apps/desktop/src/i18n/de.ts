@@ -1011,6 +1011,36 @@ export const deOverrides = {
       hideThreadTimelineDesc: 'Blendet die Navigationsbalken am rechten Rand jeder Unterhaltung aus.',
       reasoningCollapsedTitle: 'Gedanken standardmäßig einklappen',
       reasoningCollapsedDesc: 'Gestreamte Gedankengänge verfügbar halten, ohne sie aufzuklappen, bis Sie sie öffnen.',
+      timelineDetails: {
+        title: 'Zeitachsen-Details',
+        desc: 'Wählen Sie, wie viel Aktivität im Verlauf angezeigt wird. Nachrichten bleiben sichtbar.',
+        custom: 'Anpassen, wie die einzelnen Aktivitätskategorien gruppiert und eingeklappt werden.',
+        group: 'Gruppieren',
+        collapse: 'Einklappen',
+        show: 'Anzeigen',
+        hide: 'Ausblenden',
+        levels: {
+          minimal: 'Minimal',
+          balanced: 'Ausgewogen',
+          detailed: 'Detailliert',
+          full: 'Vollständig'
+        },
+        levelDescriptions: {
+          minimal: 'Nur Subagenten bleiben sichtbar; alles andere wird zu Zusammenfassungen eingeklappt.',
+          balanced: 'Shell und Gedanken werden standardmäßig eingeklappt; Bearbeitungen und Subagenten bleiben offen.',
+          detailed: 'Alle Aktivitäten bleiben sichtbar, Shell, Bearbeitungen, Gedanken und Subagenten aufgeklappt.',
+          full: 'Alle Aktivitäten ungruppiert und vollständig ausgeklappt anzeigen.'
+        },
+        categories: {
+          shell: 'Shell',
+          edit: 'Bearbeiten',
+          thinking: 'Gedanken',
+          subagent: 'Subagenten',
+          notices: 'Hinweise',
+          otherTools: 'Weitere Tools',
+          notes: 'Notizen'
+        }
+      },
       uiScaleTitle: 'UI-Skalierung',
       uiScaleDesc: (percent: number) =>
         `Skaliert Text und Bedienelemente in der gesamten App. Cmd/Ctrl mit +, - und 0 funktioniert ebenfalls. Aktuell: ${percent}%.`,
@@ -3284,6 +3314,7 @@ export const deOverrides = {
       `Der Browser kann kein Profilarchiv speichern. Führe auf dem Hermes-Host aus: hermes profile export ${name}`,
     allProfiles: 'Alle Profile',
     showAllProfiles: 'Alle Profile anzeigen',
+    allGateways: 'Alle Gateways anzeigen',
     notServedHere: 'Hier nicht bereitgestellt',
     switchToProfile: name => `Zu ${name} wechseln`,
     switchToConnection: name => `Zu ${name} wechseln`,
@@ -3741,6 +3772,8 @@ export const deOverrides = {
       openInSplit: 'Im Split öffnen',
       copyIdFailed: 'Session-ID konnte nicht kopiert werden',
       sessionActions: 'Session-Aktionen',
+      collapseBranches: 'Branches einklappen',
+      expandBranches: 'Branches ausklappen',
       sessionRunning: 'Session läuft',
       needsInput: 'Braucht Ihre Eingabe',
       waitingForAnswer: 'Wartet auf Ihre Antwort',
@@ -4924,6 +4957,16 @@ export const deOverrides = {
       thought: 'Gedanke',
       thoughtBriefly: 'Kurz nachgedacht',
       thoughtFor: duration => `${duration} nachgedacht`,
+      activitySummary: (thoughts, commands, analyses, edits, searches) => {
+        const parts: string[] = []
+        if (thoughts > 0) parts.push(`${thoughts} ${thoughts === 1 ? 'Gedanke' : 'Gedanken'}`)
+        if (commands > 0) parts.push(`${commands} ${commands === 1 ? 'Befehl' : 'Befehle'}`)
+        if (analyses > 0) parts.push(`${analyses} ${analyses === 1 ? 'Analyse' : 'Analysen'}`)
+        if (edits > 0)
+          parts.push(`${edits} ${edits === 1 ? 'Bearbeitung' : 'Bearbeitungen'}`)
+        if (searches > 0) parts.push(`${searches} ${searches === 1 ? 'Suche' : 'Suchen'}`)
+        return parts.length > 0 ? `Verwendet: ${parts.join(', ')}` : 'Keine Aktionen verwendet'
+      },
       turnDuration: duration => `Dieser Turn dauerte ${duration}`,
       today: time => `Heute, ${time}`,
       yesterday: time => `Gestern, ${time}`,

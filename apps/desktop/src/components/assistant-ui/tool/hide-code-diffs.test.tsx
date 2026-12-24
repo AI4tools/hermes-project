@@ -64,6 +64,7 @@ it('keeps edit counts without code in either display mode and restores disclosur
         setHideCodeDiffs(true)
       })
       await waitFor(() => expect(row.hasAttribute('data-tool-open')).toBe(false))
+      await waitFor(() => expect(row.textContent).not.toContain('afterEdit'))
       expect(row.textContent).toContain('+2')
       expect(row.textContent).toContain('−1')
       expect(row.textContent).not.toContain('afterEdit')

@@ -11,7 +11,9 @@ type ToolDisclosureStates = Record<string, boolean>
 const TOOL_VIEW_TECHNICAL_STORAGE_KEY = 'hermes.desktop.toolView.technical'
 const HIDE_CODE_DIFFS_STORAGE_KEY = 'hermes.desktop.toolView.hideCodeDiffs'
 const TOOL_DISCLOSURE_STORAGE_KEY = 'hermes.desktop.toolDisclosure.v1'
-const MAX_DISCLOSURE_STATES = 240
+// Each write re-inserts its id at the end, so slice(-MAX) evicts the least
+// recently toggled entry rather than the earliest written.
+const MAX_DISCLOSURE_STATES = 500
 
 // Simple mode rests on product summaries, diffs folded, without touching either
 // preference.
@@ -139,5 +141,10 @@ export function setToolDisclosureOpen(id: string, open: boolean) {
     return
   }
 
-  $toolDisclosureStates.set({ ...current, [id]: open })
+  // Re-insert at the end so the least recently toggled entry is evicted first.
+  const next = { ...current }
+
+  delete next[id]
+  next[id] = open
+  $toolDisclosureStates.set(next)
 }

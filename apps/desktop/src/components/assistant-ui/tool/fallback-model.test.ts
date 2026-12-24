@@ -158,10 +158,12 @@ describe('buildToolView envelope errors', () => {
 })
 
 describe('buildToolView calls sealed without a result', () => {
-  it('warns that a lost result is unavailable', () => {
+  it('keeps a lost result a quiet notice instead of an alarm', () => {
     const view = buildToolView(part({ completedAt: 5, result: undefined, toolName: 'terminal' }), '')
 
-    expect(view.status).toBe('warning')
+    expect(view.status).toBe('notice')
+    expect(view.title).not.toBe('Result unavailable')
+    expect(view.detail).toContain('No result returned')
   })
 
   it('shows a call the user interrupted as a neutral notice', () => {

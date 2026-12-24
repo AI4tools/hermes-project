@@ -5,16 +5,22 @@ import { persistBoolean, storedBoolean } from '@/lib/storage'
 import { modeBound } from '@/store/interface-mode'
 import type { HermesConfig } from '@/types/hermes'
 
-const REASONING_COLLAPSED_BY_DEFAULT_STORAGE_KEY = 'hermes.desktop.reasoning.collapsedByDefault'
+// v2: older builds persisted their old default (`false`) at load, so a v1
+// value in localStorage is not a choice the user made. The new key starts
+// collapsed and ignores the legacy key; only an explicit toggle persists here.
+const REASONING_COLLAPSED_BY_DEFAULT_STORAGE_KEY = 'hermes.desktop.reasoning.collapsedByDefault.v2'
+const REASONING_COLLAPSED_BY_DEFAULT = true
 
 /** Desktop-local presentation preference; shared backend config must not be changed by a single window.
  *  Simple mode rests reasoning collapsed without touching this preference. */
-const $reasoningCollapsedByDefaultPref = atom(storedBoolean(REASONING_COLLAPSED_BY_DEFAULT_STORAGE_KEY, false))
+const $reasoningCollapsedByDefaultPref = atom(
+  storedBoolean(REASONING_COLLAPSED_BY_DEFAULT_STORAGE_KEY, REASONING_COLLAPSED_BY_DEFAULT)
+)
 
 persistStore(
   $reasoningCollapsedByDefaultPref,
   (value, options) => persistBoolean(REASONING_COLLAPSED_BY_DEFAULT_STORAGE_KEY, value, options),
-  false
+  REASONING_COLLAPSED_BY_DEFAULT
 )
 
 export const $reasoningCollapsedByDefault = modeBound(

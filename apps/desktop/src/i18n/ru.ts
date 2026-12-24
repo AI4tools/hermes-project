@@ -2141,6 +2141,7 @@ export const ruOverrides = {
       `Браузер не может сохранить архив профиля. На хосте Hermes выполните: hermes profile export ${name}`,
     allProfiles: 'Все профили',
     showAllProfiles: 'Показать все профили',
+    allGateways: 'Показать все шлюзы',
     notServedHere: 'Здесь не обслуживается',
     switchToProfile: name => `Переключиться на ${name}`,
     switchToConnection: name => `Переключиться на ${name}`,
@@ -2534,6 +2535,8 @@ export const ruOverrides = {
       openInSplit: 'Открыть в сплит-виде',
       copyIdFailed: 'Не удалось скопировать ID сеанса',
       sessionActions: 'Действия с сеансом',
+      collapseBranches: 'Свернуть ветки',
+      expandBranches: 'Развернуть ветки',
       sessionRunning: 'Сеанс выполняется',
       needsInput: 'Нужен ваш ввод',
       waitingForAnswer: 'Ждёт вашего ответа',
@@ -3600,6 +3603,19 @@ export const ruOverrides = {
       thought: 'Помыслил',
       thoughtBriefly: 'Кратко подумал',
       thoughtFor: duration => `Думал ${duration}`,
+      activitySummary: (thoughts, commands, analyses, edits, searches) => {
+        const parts: string[] = []
+        if (thoughts > 0)
+          parts.push(`${thoughts} ${RU_NOUN(thoughts, 'мысль', 'мысли', 'мыслей')}`)
+        if (commands > 0)
+          parts.push(`${commands} ${RU_NOUN(commands, 'команда', 'команды', 'команд')}`)
+        if (analyses > 0)
+          parts.push(`${analyses} ${RU_NOUN(analyses, 'анализ', 'анализа', 'анализов')}`)
+        if (edits > 0) parts.push(`${edits} ${RU_NOUN(edits, 'правка', 'правки', 'правок')}`)
+        if (searches > 0)
+          parts.push(`${searches} ${RU_NOUN(searches, 'поиск', 'поиска', 'поисков')}`)
+        return parts.length > 0 ? `Использовано: ${parts.join(', ')}` : 'Действия не использованы'
+      },
       turnDuration: duration => `Этот ход занял ${duration}`,
       today: time => `Сегодня, ${time}`,
       yesterday: time => `Вчера, ${time}`,

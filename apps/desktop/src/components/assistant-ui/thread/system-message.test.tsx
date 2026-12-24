@@ -4,9 +4,10 @@ import { fileURLToPath } from 'node:url'
 
 import { AssistantRuntimeProvider, type ThreadMessage, useExternalStoreRuntime } from '@assistant-ui/react'
 import { cleanup, fireEvent, render } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { $displayTimestamps } from '@/store/display-timestamps'
+import { $transcriptOpenStates } from '@/store/transcript-disclosure'
 
 import { stubThreadEnvironment } from '../test-utils'
 
@@ -49,6 +50,10 @@ function expectTimestampSeparated(container: HTMLElement, precedingText: string)
 }
 
 afterEach(cleanup)
+
+beforeEach(() => {
+  $transcriptOpenStates.set({})
+})
 
 describe('background report inline code', () => {
   // The report body is the same `aui-md prose` markdown renderer the

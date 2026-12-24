@@ -42,6 +42,15 @@ export const zhHantAssistant = {
       thought: '已思考',
       thoughtBriefly: '思考了片刻',
       thoughtFor: duration => `思考了 ${duration}`,
+      activitySummary: (thoughts, commands, analyses, edits, searches) => {
+        const items: string[] = []
+        if (thoughts > 0) items.push(`${thoughts} 個思考`)
+        if (commands > 0) items.push(`${commands} 個命令`)
+        if (analyses > 0) items.push(`${analyses} 個分析`)
+        if (edits > 0) items.push(`${edits} 個編輯`)
+        if (searches > 0) items.push(`${searches} 個搜尋`)
+        return items.length > 0 ? `使用了 ${items.join('、')}` : '未使用操作'
+      },
       turnDuration: duration => `本輪耗時 ${duration}`,
       today: time => `今天，${time}`,
       yesterday: time => `昨天，${time}`,
@@ -377,7 +386,7 @@ export const zhHantAssistant = {
       statusError: '錯誤',
       statusRecovered: '已復原',
       statusDone: '完成',
-      resultUnavailable: '結果無法使用',
+      resultUnavailable: '未傳回結果',
       resultInterrupted: '已中斷',
       memoryWriteNoted: '已記下記憶寫入',
       actions: {

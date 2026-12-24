@@ -316,6 +316,8 @@ export const arChrome = {
       copyIdFailed: 'فشل نسخ المعرف',
 
       sessionActions: 'إجراءات الجلسة',
+      collapseBranches: 'طي الفروع',
+      expandBranches: 'توسيع الفروع',
       sessionRunning: 'الجلسة تعمل',
       needsInput: 'تحتاج إدخالا',
       waitingForAnswer: 'بانتظار إجابة',

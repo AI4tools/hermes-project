@@ -561,6 +561,15 @@ export interface Translations extends NoticeTranslations {
     }
   }
 
+  subagentNav: {
+    parentChat: string
+    childChat: string
+    parentNamed: (title: string) => string
+    childNamed: (title: string) => string
+    subagents: string
+    noSubagents: string
+  }
+
   titlebar: {
     hideSidebar: string
     showSidebar: string
@@ -801,6 +810,36 @@ export interface Translations extends NoticeTranslations {
       hideThreadTimelineDesc: string
       reasoningCollapsedTitle: string
       reasoningCollapsedDesc: string
+      timelineDetails: {
+        title: string
+        desc: string
+        custom: string
+        group: string
+        collapse: string
+        show: string
+        hide: string
+        levels: {
+          minimal: string
+          balanced: string
+          detailed: string
+          full: string
+        }
+        levelDescriptions: {
+          minimal: string
+          balanced: string
+          detailed: string
+          full: string
+        }
+        categories: {
+          shell: string
+          edit: string
+          thinking: string
+          subagent: string
+          notices: string
+          otherTools: string
+          notes: string
+        }
+      }
       chatTextScaleTitle: string
       chatTextScaleDesc: string
       uiScaleTitle: string
@@ -2503,6 +2542,7 @@ export interface Translations extends NoticeTranslations {
     exportNeedsHost: (name: string) => string
     allProfiles: string
     showAllProfiles: string
+    allGateways: string
     notServedHere: string
     switchToProfile: (name: string) => string
     switchToConnection: (name: string) => string
@@ -2903,6 +2943,8 @@ export interface Translations extends NoticeTranslations {
       openInSplit: string
       copyIdFailed: string
       sessionActions: string
+      collapseBranches: string
+      expandBranches: string
       sessionRunning: string
       needsInput: string
       waitingForAnswer: string
@@ -3957,6 +3999,13 @@ export interface Translations extends NoticeTranslations {
       thought: string
       thoughtBriefly: string
       thoughtFor: (duration: string) => string
+      activitySummary: (
+        thoughts: number,
+        commands: number,
+        analyses: number,
+        edits: number,
+        searches: number
+      ) => string
       turnDuration: (duration: string) => string
       today: (time: string) => string
       yesterday: (time: string) => string

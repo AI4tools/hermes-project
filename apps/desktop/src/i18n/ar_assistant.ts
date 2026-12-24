@@ -42,6 +42,15 @@ export const arAssistant = {
       thought: 'فكّر',
       thoughtBriefly: 'فكّر قليلاً',
       thoughtFor: duration => `فكّر لمدة ${duration}`,
+      activitySummary: (thoughts, commands, analyses, edits, searches) => {
+        const items: string[] = []
+        if (thoughts > 0) items.push(`${thoughts} ${thoughts === 1 ? 'فكرة' : 'أفكار'}`)
+        if (commands > 0) items.push(`${commands} ${commands === 1 ? 'أمر' : 'أوامر'}`)
+        if (analyses > 0) items.push(`${analyses} ${analyses === 1 ? 'تحليل' : 'تحليلات'}`)
+        if (edits > 0) items.push(`${edits} ${edits === 1 ? 'تعديل' : 'تعديلات'}`)
+        if (searches > 0) items.push(`${searches} ${searches === 1 ? 'بحث' : 'عمليات بحث'}`)
+        return items.length > 0 ? `استُخدم ${items.join('، ')}` : 'لم تُستخدم أي إجراءات'
+      },
       turnDuration: duration => `استغرقت هذه الجولة ${duration}`,
       today: time => `اليوم ${time}`,
       yesterday: time => `أمس ${time}`,

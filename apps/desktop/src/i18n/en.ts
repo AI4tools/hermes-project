@@ -535,6 +535,15 @@ export const en: Translations = {
     }
   },
 
+  subagentNav: {
+    parentChat: 'Parent chat',
+    childChat: 'Child chat',
+    parentNamed: title => `Parent chat: ${title}`,
+    childNamed: title => `Child chat: ${title}`,
+    subagents: 'Subagents',
+    noSubagents: 'No subagents'
+  },
+
   titlebar: {
     hideSidebar: 'Hide sidebar',
     showSidebar: 'Show sidebar',
@@ -981,6 +990,36 @@ export const en: Translations = {
       hideThreadTimelineDesc: 'Hide the navigation bars along the right edge of each conversation.',
       reasoningCollapsedTitle: 'Collapse thinking by default',
       reasoningCollapsedDesc: 'Keep streamed reasoning available without expanding it until you open it.',
+      timelineDetails: {
+        title: 'Timeline details',
+        desc: 'Choose how much activity shows in the transcript. Messages stay visible.',
+        custom: 'Customize how each activity category is grouped and collapsed.',
+        group: 'Group',
+        collapse: 'Collapse',
+        show: 'Show',
+        hide: 'Hide',
+        levels: {
+          minimal: 'Minimal',
+          balanced: 'Balanced',
+          detailed: 'Detailed',
+          full: 'Full'
+        },
+        levelDescriptions: {
+          minimal: 'Only subagents stay visible; everything else folds into summaries.',
+          balanced: 'Shell and thinking collapse by default while edits and subagents stay open.',
+          detailed: 'All activity stays visible, with shell, edits, thinking, and subagents expanded.',
+          full: 'Show every activity ungrouped and expanded.'
+        },
+        categories: {
+          shell: 'Shell',
+          edit: 'Edit',
+          thinking: 'Thinking',
+          subagent: 'Subagents',
+          notices: 'Notices',
+          otherTools: 'Other tools',
+          notes: 'Notes'
+        }
+      },
       uiScaleTitle: 'UI Scale',
       uiScaleDesc: (percent: number) =>
         `Scales text and controls across the whole app. Cmd/Ctrl with +, - and 0 also works. Current: ${percent}%.`,
@@ -2846,6 +2885,7 @@ export const en: Translations = {
       `The browser can't save a profile archive. On the Hermes host, run: hermes profile export ${name}`,
     allProfiles: 'All profiles',
     showAllProfiles: 'Show all profiles',
+    allGateways: 'Show all gateways',
     notServedHere: 'Not served here',
     switchToProfile: name => `Switch to ${name}`,
     switchToConnection: name => `Switch to ${name}`,
@@ -3302,6 +3342,8 @@ export const en: Translations = {
       openInSplit: 'Open in split',
       copyIdFailed: 'Could not copy session ID',
       sessionActions: 'Session actions',
+      collapseBranches: 'Collapse branches',
+      expandBranches: 'Expand branches',
       sessionRunning: 'Session running',
       needsInput: 'Needs your input',
       waitingForAnswer: 'Waiting for your answer',
@@ -4508,6 +4550,15 @@ export const en: Translations = {
       thought: 'Thought',
       thoughtBriefly: 'Thought briefly',
       thoughtFor: duration => `Thought for ${duration}`,
+      activitySummary: (thoughts, commands, analyses, edits, searches) => {
+        const parts: string[] = []
+        if (thoughts > 0) parts.push(`${thoughts} ${thoughts === 1 ? 'thought' : 'thoughts'}`)
+        if (commands > 0) parts.push(`${commands} ${commands === 1 ? 'command' : 'commands'}`)
+        if (analyses > 0) parts.push(`${analyses} ${analyses === 1 ? 'analysis' : 'analyses'}`)
+        if (edits > 0) parts.push(`${edits} ${edits === 1 ? 'edit' : 'edits'}`)
+        if (searches > 0) parts.push(`${searches} ${searches === 1 ? 'search' : 'searches'}`)
+        return parts.length > 0 ? `Used ${parts.join(', ')}` : 'Used no actions'
+      },
       turnDuration: duration => `This turn took ${duration}`,
       today: time => `Today, ${time}`,
       yesterday: time => `Yesterday, ${time}`,
@@ -4654,7 +4705,7 @@ export const en: Translations = {
       statusError: 'Error',
       statusRecovered: 'Recovered',
       statusDone: 'Done',
-      resultUnavailable: 'Result unavailable',
+      resultUnavailable: 'No result returned',
       resultInterrupted: 'Interrupted',
       memoryWriteNoted: 'Memory write noted',
       actions: {

@@ -102,6 +102,37 @@ function unitCount(tool: ToolCallLike): number {
   return Array.isArray(urls) && urls.length > 0 ? urls.length : 1
 }
 
+export interface ActivityCounts {
+  analyses: number
+  commands: number
+  edits: number
+  searches: number
+}
+
+/**
+ * Bucket a chain's tool names into the outer fold's headline counts: every
+ * category lands in exactly one bucket so the total always adds up.
+ */
+export function summarizeActivityCounts(toolNames: readonly string[]): ActivityCounts {
+  const counts: ActivityCounts = { analyses: 0, commands: 0, edits: 0, searches: 0 }
+
+  for (const toolName of toolNames) {
+    const category = toolCategory(toolName)
+
+    if (category === 'run') {
+      counts.commands++
+    } else if (category === 'analyze') {
+      counts.analyses++
+    } else if (category === 'edit') {
+      counts.edits++
+    } else {
+      counts.searches++
+    }
+  }
+
+  return counts
+}
+
 function isPending(tool: ToolCallLike): boolean {
   return tool.result === undefined && tool.completedAt === undefined
 }

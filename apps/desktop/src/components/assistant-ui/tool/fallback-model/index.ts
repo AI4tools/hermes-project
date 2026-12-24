@@ -707,9 +707,12 @@ function toolStatus(part: ToolPart, resultRecord: Record<string, unknown>): Tool
     return 'running'
   }
 
-  // A call the user stopped is expected to have no result; don't warn about it.
+  // A call the user stopped, or one sealed after its completion event was lost,
+  // is settled rather than failed. Keep it a quiet notice: an amber alarm over
+  // a finished row reads as a broken run, while the lost output stays a detail
+  // the row can reveal.
   if (part.result === undefined && !part.isError) {
-    return part.interrupted ? 'notice' : 'warning'
+    return 'notice'
   }
 
   // Explicit success wins over isError / nested-error heuristics. Memory writes
@@ -1365,7 +1368,10 @@ function dynamicTitle(
   part: ToolPart,
   args: Record<string, unknown>,
   result: Record<string, unknown>,
-  fallback: ToolTitleParts
+  fallback: ToolTitleParts,
+  /** The call is settled even though no result arrived (sealed after a lost
+   *  completion), so titles take their past-tense form instead of "Running…". */
+  settled = false
 ): ToolTitleParts {
   const skillTitle = skillActivityTitle(part)
 
@@ -1373,10 +1379,11 @@ function dynamicTitle(
     return { title: skillTitle }
   }
 
-  const verb = (gerund: string, past: string) => (part.result === undefined ? gerund : past)
+  const pending = part.result === undefined && !settled
+  const verb = (gerund: string, past: string) => (pending ? gerund : past)
 
   const titledAction = (action: string, title: string): ToolTitleParts =>
-    titlePartsFromAction(title, part.result === undefined ? action : undefined)
+    titlePartsFromAction(title, pending ? action : undefined)
 
   if (part.toolName === 'web_extract') {
     const url = findFirstUrl(args, result)
@@ -1502,8 +1509,16 @@ export function buildToolView(part: ToolPart, inlineDiff: string): ToolView {
   // Over-budget memory refusals stay amber — don't claim "Saved".
   const memoryMissed = part.toolName === 'memory' && part.result !== undefined && status !== 'success'
 
-  const baseTitle =
-    part.result === undefined
+  const sealedWithoutResult = part.result === undefined && part.completedAt !== undefined
+  // The completion event was lost (degraded websocket, reattach), so the call
+  // is settled with no output to show. That is a quiet detail, not a failure:
+  // painting "Result unavailable" in amber over a finished row made a routine
+  // transport gap read as a broken run.
+  const unreported = sealedWithoutResult && !part.interrupted
+
+  const baseTitle = unreported
+    ? meta.done
+    : part.result === undefined
       ? meta.pending
       : memoryMissed
         ? translateNow('assistant.tool.memoryWriteNoted')
@@ -1513,14 +1528,15 @@ export function buildToolView(part: ToolPart, inlineDiff: string): ToolView {
     part,
     argsRecord,
     resultRecord,
-    titlePartsFromAction(baseTitle, part.result === undefined ? meta.pendingAction : undefined)
+    titlePartsFromAction(
+      baseTitle,
+      part.result === undefined && !unreported ? meta.pendingAction : undefined
+    ),
+    sealedWithoutResult
   )
 
-  const unavailable = part.result === undefined && part.completedAt !== undefined
-
-  const title = unavailable
-    ? translateNow(part.interrupted ? 'assistant.tool.resultInterrupted' : 'assistant.tool.resultUnavailable')
-    : titleParts.title
+  const title =
+    sealedWithoutResult && part.interrupted ? translateNow('assistant.tool.resultInterrupted') : titleParts.title
 
   const titleEnriched = title !== baseTitle
   const baseSubtitle = error || toolSubtitle(part, argsRecord, resultRecord)
@@ -1538,7 +1554,9 @@ export function buildToolView(part: ToolPart, inlineDiff: string): ToolView {
         .filter(Boolean)
         .filter((value, index, list) => list.findIndex(entry => entry.trim() === value.trim()) === index)
         .join('\n\n')
-    : detailBody
+    : unreported
+      ? [translateNow('assistant.tool.resultUnavailable'), detailBody].filter(Boolean).join('\n\n')
+      : detailBody
 
   const searchHits =
     part.toolName === 'web_search' && status !== 'error' ? extractSearchResults(part.result) : undefined
@@ -1583,7 +1601,7 @@ export function buildToolView(part: ToolPart, inlineDiff: string): ToolView {
     status,
     subtitle,
     title,
-    titleAction: unavailable ? undefined : titleParts.action,
+    titleAction: sealedWithoutResult ? undefined : titleParts.action,
     tone: meta.tone
   }
 }

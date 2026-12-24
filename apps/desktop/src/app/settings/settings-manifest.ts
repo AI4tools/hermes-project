@@ -140,6 +140,27 @@ export const SETTINGS_MANIFEST = {
       ['thinking', 'reasoning', 'collapse', 'expand', 'chain of thought'],
       'reasoningCollapsed'
     ),
+    timelineDetails: {
+      subpage: 'chat-display',
+      keywords: [
+        'timeline',
+        'activity',
+        'details',
+        'group',
+        'collapse',
+        'expand',
+        'shell',
+        'edit',
+        'thinking',
+        'subagent',
+        'tools',
+        'notes'
+      ],
+      copy: t => ({
+        label: t.settings.appearance.timelineDetails.title,
+        description: t.settings.appearance.timelineDetails.desc
+      })
+    },
     embeds: appearanceSetting('chat-display', ['external content', 'privacy'], 'embeds'),
     pet: {
       subpage: 'pet',

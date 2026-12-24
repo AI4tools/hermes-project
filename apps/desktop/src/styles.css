@@ -81,6 +81,7 @@
     .decode-cursor-blink
   ),
 :root[data-renderer-animations-paused] .arc-border::before,
+:root[data-renderer-animations-paused] .arc-row::before,
 :root[data-renderer-animations-paused]
   [data-slot='aui_assistant-message-content']
   .aui-md
@@ -1089,21 +1090,30 @@
 @layer utilities {
   /* Keep relational selectors on their owning row, not inside a universal
      group-has descendant match: that invalidates unrelated chat panes. */
-  .row-hover:is(:hover, :has([data-session-actions]:is(:focus-visible, [data-state='open']))) .session-row-tail {
+  .row-hover:is(
+      :hover,
+      :has([data-session-actions]:is(:focus-visible, [data-state='open'])),
+      :has([data-session-close]:focus-visible)
+    )
+    .session-row-tail {
     opacity: 0;
   }
 
   .row-hover:has([data-pr-link]:is(:hover, :focus-visible)):not(
       :has([data-session-actions]:is(:focus-visible, [data-state='open']))
-    )
+    ):not(:has([data-session-close]:focus-visible))
     .session-row-tail {
     opacity: 1;
   }
 
   .row-hover:has([data-pr-link]:is(:hover, :focus-visible)):not(
       :has([data-session-actions]:is(:focus-visible, [data-state='open']))
-    )
-    .session-row-kebab {
+    ):not(:has([data-session-close]:focus-visible))
+    .session-row-kebab,
+  .row-hover:has([data-pr-link]:is(:hover, :focus-visible)):not(
+      :has([data-session-actions]:is(:focus-visible, [data-state='open']))
+    ):not(:has([data-session-close]:focus-visible))
+    [data-session-close] {
     pointer-events: none;
     opacity: 0;
   }
@@ -1352,21 +1362,59 @@
   --arc-duration: 3.27s;
 }
 
-/* Sidebar session row — a thin, clipped, single-line host, so it differs twice
-   from the default ring:
-
-   1. Flush, not outset. The sidebar scroller is `overflow-x-hidden` and rows sit
-      `gap-px` apart, so an outset ring loses its left/right runs to the clip.
-
-   2. A visible tail. `--arc-c2` defaults to `--dt-background` — invisible
-      against the sidebar. With c0 a transparent sentinel and c2 invisible, only
-      the bright c1 stop survives each pass, and it repeats along the ring:
-      moving dots instead of an arc. Tying c2 to c1 gives each spike a
-      falloff. (`arc-nous` already overrides c2, so the hero is unaffected.) */
-.arc-border.arc-row,
-:root.dark .arc-border.arc-row {
-  --arc-standoff: 0rem;
+/* Sidebar session row running indicator: a slim rail on the LEFT edge only,
+   with a bright streak travelling down it. The old ring wrapped all four
+   sides, which put two animated runs on the top and bottom edges of every
+   (often compact) row and read as noise. The gradient/transform rules match
+   `.arc-border` so travel stays compositor-only and loops seamlessly. */
+.arc-row {
+  --arc-c1: var(--dt-midground);
+  --arc-c0: color-mix(in srgb, var(--arc-c1) 0%, transparent);
   --arc-c2: color-mix(in srgb, var(--arc-c1) 45%, transparent);
+  --arc-duration: 2.23s;
+
+  pointer-events: none;
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  left: 0;
+  width: 0.125rem;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+:root.dark .arc-row {
+  --arc-c1: var(--dt-foreground);
+}
+
+.arc-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 240%;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0%,
+    var(--arc-c0) 18.75%,
+    var(--arc-c1) 25%,
+    var(--arc-c2) 31.25%,
+    transparent 43.75%,
+    transparent 50%
+  );
+  will-change: transform;
+  animation: arc-row-travel var(--arc-duration) linear infinite;
+}
+
+@keyframes arc-row-travel {
+  0% {
+    transform: translateY(-50%);
+  }
+
+  100% {
+    transform: translateY(0);
+  }
 }
 
 /* HUD composer — same travelling arc as a working sidebar row, 2px and pill-
@@ -1381,7 +1429,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .arc-border::before {
+  .arc-border::before,
+  .arc-row::before {
     animation: none;
   }
 }
@@ -1982,6 +2031,19 @@ body.guest-pointer-lock :is(webview, iframe) {
   overflow-anchor: auto;
 }
 
+/* Chat-switch paint mask (HADESK-620). The restore loop writes the switch's
+   target scrollTop in a layout effect, but rows commit a frame or two before
+   the transcript's height settles (deferred markdown, budget backfill). The
+   rows can be painted at their pre-snap offset in that gap, which reads as a
+   visible top-to-bottom jump. Hide only the scrolling viewport for the settle
+   window; the spinner is a sibling and stays visible. holdSessionSwitching
+   releases the marker when the settle loop finds a stable height, and each
+   holder's own safety timer reveals the transcript even if that release is
+   lost, so the mask can never strand content hidden. HUD mode is excluded. */
+[data-chat-surface][data-session-switching] [data-slot='aui_thread-viewport']:not([data-hud-shell] *) {
+  visibility: hidden;
+}
+
 [data-slot='aui_thread-content'] {
   max-width: var(--composer-width);
   padding-inline: 1.5rem;
@@ -2201,8 +2263,15 @@ body.guest-pointer-lock :is(webview, iframe) {
    chevron column to escape into), so their headers and bodies share a
    common left edge with the model's text. */
 [data-slot='aui_assistant-message-content'] > [data-slot='tool-block'],
-[data-slot='aui_assistant-message-content'] > [data-slot='aui_thinking-disclosure'] {
+[data-slot='aui_assistant-message-content'] > [data-slot='aui_thinking-disclosure'],
+[data-slot='aui_assistant-message-content'] > [data-slot='aui_reasoning-tool-pair'],
+[data-slot='aui_assistant-message-content'] > [data-slot='aui_activity-fold'] {
   width: 100%;
+  max-width: 100%;
+}
+
+[data-slot='aui_activity-fold'] {
+  min-width: 0;
   max-width: 100%;
 }
 
@@ -2425,8 +2494,22 @@ body.guest-pointer-lock :is(webview, iframe) {
    *pairs* qualified meant the live status line (not tool, thinking or prose)
    fell through every branch and carried its own half-size margin instead. */
 [data-slot='aui_assistant-message-content']
-  > :is([data-slot='tool-block'], [data-slot='aui_thinking-disclosure'], [data-slot='aui_turn-activity'], .aui-md)
-  + :is([data-slot='tool-block'], [data-slot='aui_thinking-disclosure'], [data-slot='aui_turn-activity'], .aui-md) {
+  > :is(
+    [data-slot='tool-block'],
+    [data-slot='aui_thinking-disclosure'],
+    [data-slot='aui_turn-activity'],
+    [data-slot='aui_reasoning-tool-pair'],
+    [data-slot='aui_activity-fold'],
+    .aui-md
+  )
+  + :is(
+    [data-slot='tool-block'],
+    [data-slot='aui_thinking-disclosure'],
+    [data-slot='aui_turn-activity'],
+    [data-slot='aui_reasoning-tool-pair'],
+    [data-slot='aui_activity-fold'],
+    .aui-md
+  ) {
   margin-top: var(--turn-block-gap);
 }
 
@@ -2444,8 +2527,20 @@ body.guest-pointer-lock :is(webview, iframe) {
    is the wrong hook here: it's absent on a multi-call tool GROUP, which is most
    of a real run, and present on rows nested inside one. */
 [data-slot='aui_assistant-message-content']
-  > :is([data-slot='tool-block'], [data-slot='aui_thinking-disclosure'], [data-slot='aui_turn-activity'])
-  + :is([data-slot='tool-block'], [data-slot='aui_thinking-disclosure'], [data-slot='aui_turn-activity']) {
+  > :is(
+    [data-slot='tool-block'],
+    [data-slot='aui_thinking-disclosure'],
+    [data-slot='aui_turn-activity'],
+    [data-slot='aui_reasoning-tool-pair'],
+    [data-slot='aui_activity-fold']
+  )
+  + :is(
+    [data-slot='tool-block'],
+    [data-slot='aui_thinking-disclosure'],
+    [data-slot='aui_turn-activity'],
+    [data-slot='aui_reasoning-tool-pair'],
+    [data-slot='aui_activity-fold']
+  ) {
   margin-top: var(--scaffold-block-gap);
 }
 
@@ -2467,6 +2562,141 @@ body.guest-pointer-lock :is(webview, iframe) {
   --disclosure-caret-rest: 0.4;
 }
 
+/* A settled tool run is likewise one quiet summary line, and with the caret
+   hidden at rest "Ran 40 commands" reads as a label rather than the fold it is. */
+[data-tool-summary] {
+  --disclosure-caret-rest: 0.4;
+}
+
+/* The outer fold of a reasoning/tool-call chain is likewise a quiet summary
+   line with a resting caret. */
+[data-activity-summary] {
+  --disclosure-caret-rest: 0.4;
+}
+
+/* Reasoning → tool pair. A thinking disclosure and the tool run that
+   immediately followed it sit side by side (50/50, arrow between) on wide
+   surfaces. The pane wrappers are `display: contents` so their headers and
+   bodies become items of ONE grid: the pair root itself can't be the grid,
+   because `container-type: inline-size` makes it the query container and a
+   container can't style its own grid. */
+[data-slot='aui_reasoning-tool-pair'] {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+  container-name: reasoning-tool-pair;
+}
+
+.reasoning-tool-pair__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 0.5rem;
+  row-gap: 0.375rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.reasoning-tool-pair [data-pair-pane] {
+  display: contents;
+}
+
+/* Headers share row 1, aligned to the same conversation line box; the arrow
+   centres between them. */
+[data-slot='aui_reasoning-tool-pair'] [data-pair-header] {
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--conversation-line-height);
+  align-self: start;
+  color: var(--conversation-scaffold-text);
+  font-size: var(--conversation-tool-font-size);
+  line-height: var(--conversation-line-height);
+}
+
+[data-slot='aui_reasoning-tool-pair'] [data-pair-pane='reasoning'] > [data-pair-header] {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+[data-slot='aui_reasoning-tool-pair'] [data-pair-pane='tool'] > [data-pair-header] {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.reasoning-tool-pair__arrow {
+  grid-column: 2;
+  grid-row: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  justify-self: center;
+  min-height: var(--conversation-line-height);
+  color: var(--conversation-scaffold-text);
+  font-size: var(--conversation-tool-font-size);
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Bodies default under their own header. Both open: reasoning left, tool
+   right. Only one open: it spans the full row. */
+[data-slot='aui_reasoning-tool-pair'] [data-pair-pane='reasoning'] > [data-pair-body='reasoning'] {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+[data-slot='aui_reasoning-tool-pair'] [data-pair-pane='tool'] > [data-pair-body='tool'] {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.reasoning-tool-pair__grid:has([data-pair-body='reasoning']):not(:has([data-pair-body='tool']))
+  [data-pair-body='reasoning'],
+.reasoning-tool-pair__grid:has([data-pair-body='tool']):not(:has([data-pair-body='reasoning']))
+  [data-pair-body='tool'] {
+  grid-column: 1 / -1;
+}
+
+/* Bodies scroll inside a capped height. Higher specificity than Tailwind's
+   `max-h-40` / `overflow-hidden` utilities (and unlayered, so it wins over the
+   utilities layer either way). */
+[data-slot='aui_reasoning-tool-pair'] [data-pair-pane] > [data-pair-body] {
+  min-width: 0;
+  max-width: 100%;
+  max-height: min(22rem, 60vh);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Narrow surfaces (split panes, HUD, slim windows): stack vertically in DOM
+   order — left header, left body, right header, right body — and drop the
+   now-meaningless arrow. Grid placement is ignored on flex items. */
+@container reasoning-tool-pair (max-width: 30rem) {
+  .reasoning-tool-pair__grid {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.375rem;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .reasoning-tool-pair__arrow {
+    display: none;
+  }
+
+  [data-slot='aui_reasoning-tool-pair'] [data-pair-pane] > [data-pair-header],
+  [data-slot='aui_reasoning-tool-pair'] [data-pair-pane] > [data-pair-body] {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+
 /* A streaming turn is sealed into several assistant bubbles as it goes
    (`message.interim`) and rehydrates into fewer, so the same two blocks are
    sometimes siblings inside one bubble and sometimes split across two. The
@@ -2485,14 +2715,22 @@ body.guest-pointer-lock :is(webview, iframe) {
 [data-slot='aui_turn-pair']
   > [data-slot='aui_assistant-message-root']:has(
     > [data-slot='aui_assistant-message-content']
-      > :is([data-slot='tool-block'], [data-slot='aui_thinking-disclosure'], [data-slot='aui_turn-activity']):last-child
+      > :is(
+        [data-slot='tool-block'],
+        [data-slot='aui_thinking-disclosure'],
+        [data-slot='aui_turn-activity'],
+        [data-slot='aui_reasoning-tool-pair'],
+        [data-slot='aui_activity-fold']
+      ):last-child
   ):not(:has([data-file-edit]))
   + [data-slot='aui_assistant-message-root']:has(
     > [data-slot='aui_assistant-message-content']
       > :is(
         [data-slot='tool-block'],
         [data-slot='aui_thinking-disclosure'],
-        [data-slot='aui_turn-activity']
+        [data-slot='aui_turn-activity'],
+        [data-slot='aui_reasoning-tool-pair'],
+        [data-slot='aui_activity-fold']
       ):first-child
   ):not(:has([data-file-edit])) {
   margin-top: calc(var(--scaffold-block-gap) - var(--conversation-turn-gap));

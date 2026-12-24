@@ -1,4 +1,5 @@
 import {
+  MessagePrimitive,
   type ReasoningMessagePartComponent,
   type TextMessagePartProps,
   type ToolCallMessagePartProps,
@@ -7,7 +8,8 @@ import {
   useMessagePartText
 } from '@assistant-ui/react'
 import { useStore } from '@nanostores/react'
-import { type ComponentProps, type FC, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { Children, type ComponentProps, type FC, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useSessionView } from '@/app/chat/session-view'
 import { CatalogInstallTool } from '@/components/assistant-ui/catalog-install-tool'
@@ -16,12 +18,14 @@ import { ConnectorExecution, ConnectorTool } from '@/components/assistant-ui/con
 import { MarkdownText, MarkdownTextContent } from '@/components/assistant-ui/markdown-text'
 import { McpSetupTool } from '@/components/assistant-ui/mcp-setup-tool'
 import { SetupBeatTool } from '@/components/assistant-ui/setup-beat/setup-beat-tool'
+import { summarizeActivityCounts } from '@/components/assistant-ui/tool/run-summary'
+import { FadeText } from '@/components/ui/fade-text'
 import { setThemeCall } from '@/components/assistant-ui/theme-picker/args'
 import { ThemeTool } from '@/components/assistant-ui/theme-picker/theme-tool'
 import { AgentDeliveryNotice, deliveryTargetFromCommand } from '@/components/assistant-ui/thread/agent-delivery'
 import { TimelineTimestamp } from '@/components/assistant-ui/thread/timeline-timestamp'
 import { DelegateTool } from '@/components/assistant-ui/tool/delegate'
-import { ToolFallback, ToolGroupSlot } from '@/components/assistant-ui/tool/fallback'
+import { ToolFallback, ToolGroupSlot, ToolPairPane } from '@/components/assistant-ui/tool/fallback'
 import { parseMaybeObject, toolCallFailed } from '@/components/assistant-ui/tool/fallback-model'
 import { formatElapsed, useElapsedSeconds, useMeasuredDuration } from '@/components/chat/activity-timer'
 import { ActivityTimerText } from '@/components/chat/activity-timer-text'
@@ -30,7 +34,7 @@ import { SCAFFOLD_LABEL_CLASS, SCAFFOLD_META_CLASS, ScaffoldRow } from '@/compon
 import { useI18n } from '@/i18n'
 import { mcpTargets, toolLabels } from '@/lib/connector-tools'
 import { generatedImageFromResult } from '@/lib/generated-images'
-import { separateGluedReasoningBlocks } from '@/lib/reasoning-blocks'
+import { hasReadableReasoning, reasoningDisplayText } from '@/lib/reasoning-blocks'
 import { isTodoToolName } from '@/lib/todos'
 import { type CardToolName, isCardTool, isCardToolName } from '@/lib/tool-render-class'
 import { useEnterAnimation } from '@/lib/use-enter-animation'
@@ -38,7 +42,9 @@ import { cn } from '@/lib/utils'
 import { onboardingChatStore } from '@/store/onboarding-session'
 import { $reasoningCollapsedByDefault, $showReasoning } from '@/store/reasoning-disclosure'
 import { useForcedTextDirection } from '@/store/text-direction'
+import { $timelineDetails, timelineToolCategory } from '@/store/timeline-details'
 import { $showToolActivity } from '@/store/tool-activity'
+import { $transcriptOpen, setTranscriptOpen } from '@/store/transcript-disclosure'
 
 type TimelineToolCallProps = ToolCallMessagePartProps & { completedAt?: number; timestamp?: number }
 
@@ -150,6 +156,8 @@ const failedCallNeedsUser = (part: TimelineToolCallProps): boolean => {
 
 const ChainToolFallback: FC<TimelineToolCallProps> = props => {
   const showToolActivity = useStore($showToolActivity)
+  const timelineDetails = useStore($timelineDetails)
+  const { categories } = timelineDetails
 
   // todo parts are hoisted to a dedicated panel above the message content.
   if (isTodoToolName(props.toolName)) {
@@ -164,7 +172,7 @@ const ChainToolFallback: FC<TimelineToolCallProps> = props => {
     const command = typeof props.args?.command === 'string' ? props.args.command : ''
 
     if (deliveryTargetFromCommand(command)) {
-      return <AgentDeliveryNotice {...props} />
+      return categories.notes.visible && categories.shell.visible ? <AgentDeliveryNotice {...props} /> : null
     }
   }
 
@@ -176,9 +184,19 @@ const ChainToolFallback: FC<TimelineToolCallProps> = props => {
   }
 
   if (isCardToolName(props.toolName)) {
+    if (props.toolName === 'delegate_task' && !categories.subagent.visible) {
+      return null
+    }
+
     const ToolCard = TOOL_CARDS[props.toolName]
 
     return <ToolCard {...props} />
+  }
+
+  // Category visibility applies to every non-card tool row, including failed
+  // calls: hiding a category is an explicit user choice.
+  if (!categories[timelineToolCategory(props.toolName)].visible) {
+    return null
   }
 
   // A reloaded transcript holds the model's own call: set_theme reached through the tool_call bridge.
@@ -226,25 +244,29 @@ const ThinkingDisclosure: FC<{
   children: ReactNode
   completedAt?: number
   messageRunning?: boolean
+  pair?: boolean
   pending?: boolean
   timestamp?: number
   // Required: the block's duration is remembered against this key, so a
   // component that mounts after the block finished can still report it.
   timerKey: string
-}> = ({ children, completedAt, messageRunning = false, pending = false, timestamp, timerKey }) => {
+}> = ({ children, completedAt, messageRunning = false, pair = false, pending = false, timestamp, timerKey }) => {
   const { t } = useI18n()
   const sessionId = useStore(useSessionView().$runtimeId)
   const onboardingChat = useStore(useMemo(() => onboardingChatStore(sessionId), [sessionId]))
   // The first-run chat rests reasoning collapsed: its cards and short replies carry the run.
   const reasoningCollapsedByDefault = useStore($reasoningCollapsedByDefault) || onboardingChat
-  // `null` = no explicit user toggle yet. Live reasoning remains visible by
-  // default, unless the user opts into the low-jitter collapsed presentation.
-  const [userOpen, setUserOpen] = useState<boolean | null>(null)
+  // `undefined` = no explicit user toggle yet. Reasoning rests collapsed until
+  // the user opens it; the live-preview branch below only runs when the user
+  // has explicitly turned the collapsed-by-default preference off. The toggle
+  // is persisted per block (timerKey) so it survives remounts and restarts.
+  const userOpen = useStore($transcriptOpen(timerKey))
   const elapsed = useElapsedSeconds(pending, timerKey)
   const thoughtFor = useMeasuredDuration(pending, timerKey)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const contentRef = useRef<HTMLDivElement | null>(null)
   const enterRef = useEnterAnimation(messageRunning, timerKey)
+  const reduced = useReducedMotion()
   // A live preview that later settles must not unmount its body — that is the
   // "turn settled and everything jumped" shift. Latch that we showed one so
   // the clip stays. Groups that mount already complete (earlier thoughts in
@@ -260,7 +282,7 @@ const ThinkingDisclosure: FC<{
   // live previews entirely, so there is nothing to hold open.
   const showPreview = !reasoningCollapsedByDefault && (pending || sawLivePreview)
   const open = userOpen ?? showPreview
-  const isPreview = userOpen === null && showPreview
+  const isPreview = userOpen === undefined && showPreview
 
   // Three ways a finished block can report itself. With a measured duration it
   // says so, unless the timer's whole seconds round it to "0s" — accurate and
@@ -269,7 +291,13 @@ const ThinkingDisclosure: FC<{
   // "Thinking".
   let thoughtLabel = t.assistant.thread.thinking
 
-  if (!pending) {
+  if (pair) {
+    // The paired header is a terse two-up entry: settled says what it was,
+    // pending says what it is. The standalone block keeps the duration label.
+    if (!pending) {
+      thoughtLabel = t.assistant.thread.thought
+    }
+  } else if (!pending) {
     if (thoughtFor === null) {
       thoughtLabel = t.assistant.thread.thought
     } else if (thoughtFor < 1) {
@@ -327,42 +355,67 @@ const ThinkingDisclosure: FC<{
     // DOM after expand/collapse (refs are conditionally rendered on `open`).
   }, [isPreview, open])
 
+  const header = (
+    <ScaffoldRow
+      onToggle={() => setTranscriptOpen(timerKey, !open)}
+      open={open}
+      trailing={
+        <span className="flex shrink-0 items-center gap-1.5">
+          <TimelineTimestamp className={SCAFFOLD_META_CLASS} completedAt={completedAt} timestamp={timestamp} />
+          {pending && <ActivityTimerText className={SCAFFOLD_META_CLASS} seconds={elapsed} />}
+        </span>
+      }
+    >
+      <span className={cn(SCAFFOLD_LABEL_CLASS, pending && 'shimmer')}>{thoughtLabel}</span>
+    </ScaffoldRow>
+  )
+
   return (
     <div
-      className="text-[length:var(--conversation-tool-font-size)] text-(--ui-text-tertiary)"
-      data-conversation-scaffold=""
+      className={
+        pair
+          ? 'contents'
+          : 'text-[length:var(--conversation-tool-font-size)] text-(--ui-text-tertiary)'
+      }
+      data-conversation-scaffold={pair ? undefined : ''}
+      data-pair-pane={pair ? 'reasoning' : undefined}
       data-slot="aui_thinking-disclosure"
-      ref={enterRef}
+      ref={pair ? undefined : enterRef}
     >
-      <ScaffoldRow
-        onToggle={() => setUserOpen(!open)}
-        open={open}
-        trailing={
-          <span className="flex shrink-0 items-center gap-1.5">
-            <TimelineTimestamp className={SCAFFOLD_META_CLASS} completedAt={completedAt} timestamp={timestamp} />
-            {pending && <ActivityTimerText className={SCAFFOLD_META_CLASS} seconds={elapsed} />}
-          </span>
-        }
-      >
-        <span className={cn(SCAFFOLD_LABEL_CLASS, pending && 'shimmer')}>{thoughtLabel}</span>
-      </ScaffoldRow>
-      {open && (
-        <div
-          className={cn(
-            // Body sits flush with the "Thinking" header — no left indent —
-            // and inherits the disclosure-level opacity fade defined in
-            // styles.css (~0.67 at rest, 1 on hover/focus). overflow-auto so
-            // the max-h-40 preview is a real scroller, not a clip.
-            // Even a body that fits must hand vertical input to the thread.
-            'mt-0.5 w-full min-w-0 max-w-full overflow-auto overscroll-x-contain overscroll-y-auto wrap-anywhere pb-1',
-            isPreview && 'max-h-40'
-          )}
-          data-slot="aui_thinking-body"
-          ref={scrollRef}
-        >
-          <div ref={contentRef}>{children}</div>
+      {pair ? (
+        <div className="min-w-0" data-conversation-scaffold="" data-pair-header="" ref={enterRef}>
+          {header}
         </div>
+      ) : (
+        header
       )}
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            animate={{ height: 'auto', opacity: 1 }}
+            className={cn(
+              // Body sits flush with the "Thinking" header — no left indent —
+              // and inherits the disclosure-level opacity fade defined in
+              // styles.css (~0.67 at rest, 1 on hover/focus). overflow-auto so
+              // the max-h-40 preview is a real scroller, not a clip.
+              // Even a body that fits must hand vertical input to the thread.
+              'mt-0.5 w-full min-w-0 max-w-full overflow-auto overscroll-x-contain overscroll-y-auto wrap-anywhere pb-1',
+              isPreview && 'max-h-40'
+            )}
+            data-conversation-scaffold={pair ? '' : undefined}
+            data-pair-body={pair ? 'reasoning' : undefined}
+            data-slot="aui_thinking-body"
+            exit={{ height: 0, opacity: 0 }}
+            initial={{ height: 0, opacity: 0 }}
+            key="thinking-body"
+            ref={scrollRef}
+            style={{ overflow: open ? undefined : 'hidden' }}
+            transition={{ duration: reduced ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <div ref={contentRef}>{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
@@ -371,12 +424,15 @@ const ThinkingDisclosure: FC<{
 // `thread.isRunning` directly would flicker shimmer/timer on every old
 // assistant whenever the external-store runtime clears+reimports its
 // repository (one ref-identity bump per streaming delta).
-const ReasoningAccordionGroup: FC<{ children?: ReactNode; endIndex: number; startIndex: number }> = ({
-  children,
-  endIndex,
-  startIndex
-}) => {
-  const showReasoning = useStore($showReasoning)
+//
+// Shared by the standalone group and the side-by-side pair so both decide
+// visibility and pending state identically: a reasoning range with no readable
+// text renders no Thinking header anywhere.
+function useReasoningGroup(startIndex: number, endIndex: number) {
+  const showReasoningPref = useStore($showReasoning)
+  const timelineDetails = useStore($timelineDetails)
+  const thinking = timelineDetails.categories.thinking
+  const showReasoning = showReasoningPref && thinking.visible
   const messageId = useAuiState(s => s.message.id)
   const messageRunning = useAuiState(s => s.message.status?.type === 'running')
 
@@ -389,16 +445,18 @@ const ReasoningAccordionGroup: FC<{ children?: ReactNode; endIndex: number; star
         .some(p => p?.type === 'reasoning' && p.status?.type !== 'complete')
   )
 
-  // A reasoning group with no actual text is pure noise — drop the whole
+  // A reasoning group with no readable text is pure noise — drop the whole
   // "Thinking" disclosure rather than leave an empty header eating a row. This
   // applies live too: encrypted/spinner-coerced reasoning (Opus reasoning max)
   // never carries visible text, and the bottom-of-thread loader already signals
   // "thinking", so an empty header is never wanted. Real reasoning surfaces the
-  // instant its first token lands.
+  // instant its first token lands. Readable is what the body renders: a part
+  // holding only reasoning wrapper tags or zero-width characters would expand
+  // to nothing.
   const hasContent = useAuiState(s =>
     s.message.parts
       .slice(Math.max(0, startIndex), endIndex + 1)
-      .some(p => p?.type === 'reasoning' && typeof p.text === 'string' && p.text.trim().length > 0)
+      .some(p => p?.type === 'reasoning' && typeof p.text === 'string' && hasReadableReasoning(p.text))
   )
 
   const timestamp = useAuiState(s =>
@@ -417,8 +475,47 @@ const ReasoningAccordionGroup: FC<{ children?: ReactNode; endIndex: number; star
     }, undefined)
   )
 
+  return {
+    completedAt,
+    hasContent,
+    messageId,
+    messageRunning,
+    pending,
+    showReasoning,
+    thinking,
+    timestamp
+  }
+}
+
+const ReasoningAccordionGroup: FC<{ children?: ReactNode; endIndex: number; startIndex: number }> = ({
+  children,
+  endIndex,
+  startIndex
+}) => {
+  const { completedAt, hasContent, messageId, messageRunning, pending, showReasoning, thinking, timestamp } =
+    useReasoningGroup(startIndex, endIndex)
+
   if (!hasContent || !showReasoning) {
     return null
+  }
+
+  if (!thinking.group) {
+    return (
+      <>
+        {Children.toArray(children).map((child, index) => (
+          <ThinkingDisclosure
+            completedAt={completedAt}
+            key={index}
+            messageRunning={messageRunning}
+            pending={pending}
+            timerKey={`reasoning:${messageId}:${startIndex}:${index}`}
+            timestamp={timestamp}
+          >
+            {child}
+          </ThinkingDisclosure>
+        ))}
+      </>
+    )
   }
 
   return (
@@ -438,6 +535,351 @@ const ReasoningAccordionGroup: FC<{ children?: ReactNode; endIndex: number; star
   )
 }
 
+const ReasoningToolPair: FC<{
+  reasonEnd: number
+  reasonStart: number
+  reasoningChildren: ReactNode
+  toolChildren: ReactNode
+  toolEnd: number
+  toolStart: number
+}> = ({ reasonEnd, reasonStart, reasoningChildren, toolChildren, toolEnd, toolStart }) => {
+  const { completedAt, hasContent, messageId, messageRunning, pending, showReasoning, timestamp } =
+    useReasoningGroup(reasonStart, reasonEnd)
+  const showToolActivity = useStore($showToolActivity)
+
+  // Hidden/unreadable reasoning or a silenced tool feed means there is nothing
+  // to pair: fall back to the standalone components so preferences keep their
+  // existing behaviour (no empty Thinking header, no tool chrome when off).
+  if (!hasContent || !showReasoning || !showToolActivity) {
+    return (
+      <>
+        <ReasoningAccordionGroup endIndex={reasonEnd} startIndex={reasonStart}>
+          {reasoningChildren}
+        </ReasoningAccordionGroup>
+        <ToolGroupSlot endIndex={toolEnd} startIndex={toolStart}>
+          {toolChildren}
+        </ToolGroupSlot>
+      </>
+    )
+  }
+
+  return (
+    <div className="reasoning-tool-pair" data-slot="aui_reasoning-tool-pair">
+      <div className="reasoning-tool-pair__grid">
+        <ThinkingDisclosure
+          completedAt={completedAt}
+          messageRunning={messageRunning}
+          pair
+          pending={pending}
+          timerKey={`reasoning:${messageId}:${reasonStart}`}
+          timestamp={timestamp}
+        >
+          {reasoningChildren}
+        </ThinkingDisclosure>
+        <span aria-hidden="true" className="reasoning-tool-pair__arrow">
+          →
+        </span>
+        <ToolPairPane endIndex={toolEnd} startIndex={toolStart}>
+          {toolChildren}
+        </ToolPairPane>
+      </div>
+    </div>
+  )
+}
+
+type ChainUnit = { end: number; kind: 'reasoning' | 'tool'; start: number }
+
+// Partition a scoped signature (part type, plus toolCallId for tool calls)
+// into contiguous reasoning and tool units. Consecutive parts of the same kind
+// stay one unit; a reasoning unit followed immediately by a tool unit pairs.
+function splitChainUnits(signature: string, offset: number): ChainUnit[] {
+  const segments = signature.split('\u0000')
+  const units: ChainUnit[] = []
+
+  segments.forEach((segment, index) => {
+    if (!segment) {
+      return
+    }
+
+    const kind: ChainUnit['kind'] = segment.startsWith('tool-call:') ? 'tool' : 'reasoning'
+    const position = offset + index
+    const last = units.at(-1)
+
+    if (last && last.kind === kind) {
+      last.end = position
+    } else {
+      units.push({ end: position, kind, start: position })
+    }
+  })
+
+  return units
+}
+
+// Rebuild a range's leaf children from the scoped signature. Tool leaves key
+// off their toolCallId so a settled run rehydrated under different indices
+// still matches its live row; everything else keys by index.
+function chainLeaves(signature: string, offset: number): ReactNode[] {
+  const segments = signature.split('\u0000')
+
+  return segments.flatMap((segment, index) => {
+    if (!segment) {
+      return []
+    }
+
+    const position = offset + index
+    const toolCallId = segment.startsWith('tool-call:') ? segment.slice('tool-call:'.length) : ''
+    const key = toolCallId ? `tool-call:${toolCallId}` : `${segment}:${position}`
+
+    return [
+      <MessagePrimitive.PartByIndex
+        components={MESSAGE_PARTS_COMPONENTS}
+        index={position}
+        key={key}
+      />
+    ]
+  })
+}
+
+const ActivityFold: FC<{
+  analysisCount: number
+  children: ReactNode
+  commandCount: number
+  editCount: number
+  live: boolean
+  messageId: string
+  searchCount: number
+  startIndex: number
+  thoughtCount: number
+}> = ({
+  analysisCount,
+  children,
+  commandCount,
+  editCount,
+  live,
+  messageId,
+  searchCount,
+  startIndex,
+  thoughtCount
+}) => {
+  const { t } = useI18n()
+  const timerKey = `activity:${messageId}:${startIndex}`
+  const userOpen = useStore($transcriptOpen(timerKey))
+  // Default collapsed: the outer fold summarizes a long chain; its inner
+  // pairs/standalones only mount when the user opens it.
+  const open = userOpen ?? false
+  const enterRef = useEnterAnimation(live, timerKey)
+  const reduced = useReducedMotion()
+  const summary = t.assistant.thread.activitySummary(
+    thoughtCount,
+    commandCount,
+    analysisCount,
+    editCount,
+    searchCount
+  )
+
+  return (
+    <div
+      className="text-[length:var(--conversation-tool-font-size)] text-(--ui-text-tertiary)"
+      data-slot="aui_activity-fold"
+      ref={enterRef}
+    >
+      <div data-conversation-scaffold="" data-activity-summary="" title={summary}>
+        <ScaffoldRow onToggle={() => setTranscriptOpen(timerKey, !open)} open={open}>
+          <FadeText className={cn(SCAFFOLD_LABEL_CLASS, 'truncate')}>
+            {live ? <span className="shimmer">{summary}</span> : summary}
+          </FadeText>
+        </ScaffoldRow>
+      </div>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            animate={{ height: 'auto', opacity: 1 }}
+            className="mt-0.5 grid min-w-0 max-w-full gap-(--scaffold-block-gap)"
+            data-slot="aui_activity-body"
+            exit={{ height: 0, opacity: 0 }}
+            initial={{ height: 0, opacity: 0 }}
+            key="activity-body"
+            transition={{ duration: reduced ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {children}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+// One consecutive reasoning/tool-call range. Splits into adjacent units and
+// renders each reasoning unit paired with the tool unit that immediately
+// follows it; a reasoning- or tool-only unit stays standalone.
+const ReasoningToolChain: FC<{ endIndex: number; startIndex: number }> = ({ endIndex, startIndex }) => {
+  const signature = useAuiState(s =>
+    s.message.parts
+      .slice(Math.max(0, startIndex), endIndex + 1)
+      .map(part => {
+        if (part.type !== 'tool-call') {
+          return part.type
+        }
+
+        const toolCallId = (part as { toolCallId?: string }).toolCallId ?? ''
+
+        return `tool-call:${toolCallId}`
+      })
+      .join('\u0000')
+  )
+
+  const units = useMemo(() => splitChainUnits(signature, startIndex), [signature, startIndex])
+  const leaves = useMemo(() => chainLeaves(signature, startIndex), [signature, startIndex])
+
+  const messageId = useAuiState(s => s.message.id)
+  const toolNamesSignature = useAuiState(s =>
+    s.message.parts
+      .slice(Math.max(0, startIndex), endIndex + 1)
+      .map(p => (p.type === 'tool-call' ? ((p as { toolName?: string }).toolName ?? '') : ''))
+      .join('\u0000')
+  )
+  const live = useAuiState(
+    s =>
+      s.thread.isRunning &&
+      s.message.status?.type === 'running' &&
+      s.message.parts
+        .slice(Math.max(0, startIndex), endIndex + 1)
+        .some(p => {
+          const status = (p as { status?: { type?: string } })?.status?.type
+
+          return status === 'running' || status === 'streaming'
+        })
+  )
+  const showReasoningPref = useStore($showReasoning)
+  const timelineDetails = useStore($timelineDetails)
+  const showToolActivity = useStore($showToolActivity)
+  const outerFoldEnabled = showReasoningPref && timelineDetails.categories.thinking.visible && showToolActivity
+  const counts = useMemo(
+    () => summarizeActivityCounts(toolNamesSignature.split('\u0000').filter(Boolean)),
+    [toolNamesSignature]
+  )
+
+  if (!signature || units.length === 0) {
+    return null
+  }
+
+  const nodes: ReactNode[] = []
+
+  const sliceLeaves = (unit: ChainUnit): ReactNode[] =>
+    leaves.slice(unit.start - startIndex, unit.end - startIndex + 1)
+
+  for (let i = 0; i < units.length; i++) {
+    const unit = units[i]
+
+    if (unit.kind === 'reasoning') {
+      const reasoningLeaves = sliceLeaves(unit)
+      const next = units[i + 1]
+
+      if (next && next.kind === 'tool') {
+        nodes.push(
+          <ReasoningToolPair
+            key={`pair:${unit.start}`}
+            reasonEnd={unit.end}
+            reasonStart={unit.start}
+            reasoningChildren={reasoningLeaves}
+            toolChildren={sliceLeaves(next)}
+            toolEnd={next.end}
+            toolStart={next.start}
+          />
+        )
+        i++
+        continue
+      }
+
+      nodes.push(
+        <ReasoningAccordionGroup endIndex={unit.end} key={`reasoning:${unit.start}`} startIndex={unit.start}>
+          {reasoningLeaves}
+        </ReasoningAccordionGroup>
+      )
+      continue
+    }
+
+    nodes.push(
+      <ToolGroupSlot endIndex={unit.end} key={`tool:${unit.start}`} startIndex={unit.start}>
+        {sliceLeaves(unit)}
+      </ToolGroupSlot>
+    )
+  }
+
+  if (outerFoldEnabled && nodes.length >= 2) {
+    const thoughtCount = units.filter(unit => unit.kind === 'reasoning').length
+
+    return (
+      <ActivityFold
+        analysisCount={counts.analyses}
+        commandCount={counts.commands}
+        editCount={counts.edits}
+        live={live}
+        messageId={messageId}
+        searchCount={counts.searches}
+        startIndex={startIndex}
+        thoughtCount={thoughtCount}
+      >
+        {nodes}
+      </ActivityFold>
+    )
+  }
+
+  return <>{nodes}</>
+}
+
+// Renders the message's parts while grouping adjacent reasoning/tool-call
+// ranges into side-by-side pairs. Subscribes only to the part-type signature,
+// so per-token text deltas neither recompute the grouping nor re-render leaves
+// (each leaf is still a `MessagePrimitive.PartByIndex` over the module-level
+// component registry).
+export const TimelineMessageParts: FC = () => {
+  const typeSignature = useAuiState(s => s.message.parts.map(part => part.type).join('\u0000'))
+
+  const nodes = useMemo(() => {
+    if (!typeSignature) {
+      return null
+    }
+
+    const types = typeSignature.split('\u0000')
+    const rendered: ReactNode[] = []
+    let index = 0
+
+    while (index < types.length) {
+      const type = types[index]
+
+      if (type === 'reasoning' || type === 'tool-call') {
+        let end = index
+
+        while (end + 1 < types.length && (types[end + 1] === 'reasoning' || types[end + 1] === 'tool-call')) {
+          end++
+        }
+
+        rendered.push(<ReasoningToolChain endIndex={end} key={`chain:${index}`} startIndex={index} />)
+        index = end + 1
+        continue
+      }
+
+      rendered.push(
+        <MessagePrimitive.PartByIndex
+          components={MESSAGE_PARTS_COMPONENTS}
+          index={index}
+          key={`part:${index}`}
+        />
+      )
+      index++
+    }
+
+    return rendered
+  }, [typeSignature])
+
+  if (!typeSignature) {
+    return null
+  }
+
+  return <>{nodes}</>
+}
+
 // Read the part from context, same contract as MarkdownText's
 // useMessagePartText — the reasoning-only smoothing wrapper (removed) stalled
 // the char-reveal at empty, blanking the widget.
@@ -448,10 +890,11 @@ const ReasoningTextPart: ReasoningMessagePartComponent = () => {
   // The group above already hides grouped parts; this covers a Reasoning part
   // rendered without a ReasoningGroup wrapper (assistant-ui drops the group
   // when a ChainOfThought component is registered).
-  const showReasoning = useStore($showReasoning)
+  const showReasoningPref = useStore($showReasoning)
+  const timelineDetails = useStore($timelineDetails)
   const textDirection = useForcedTextDirection()
 
-  if (!showReasoning) {
+  if (!showReasoningPref || !timelineDetails.categories.thinking.visible) {
     return null
   }
 
@@ -461,7 +904,7 @@ const ReasoningTextPart: ReasoningMessagePartComponent = () => {
       containerProps={{ 'data-slot': 'aui_reasoning-text' } as ComponentProps<'div'>}
       isRunning={status.type === 'running' || messageRunning}
       scratchpad
-      text={separateGluedReasoningBlocks(text.trimStart())}
+      text={reasoningDisplayText(text)}
       textDirection={textDirection}
     />
   )

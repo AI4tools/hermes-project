@@ -323,6 +323,15 @@ export const zhOverrides = {
     }
   },
 
+  subagentNav: {
+    parentChat: '父对话',
+    childChat: '子对话',
+    parentNamed: title => `父对话：${title}`,
+    childNamed: title => `子对话：${title}`,
+    subagents: '子智能体',
+    noSubagents: '暂无子智能体'
+  },
+
   titlebar: {
     hideSidebar: '隐藏侧边栏',
     showSidebar: '显示侧边栏',
@@ -744,6 +753,36 @@ export const zhOverrides = {
       hideThreadTimelineDesc: '隐藏每个对话右侧边缘的导航条。',
       reasoningCollapsedTitle: '默认折叠推理过程',
       reasoningCollapsedDesc: '保留流式推理内容，但在您打开前保持折叠。',
+      timelineDetails: {
+        title: '时间轴详细信息',
+        desc: '选择对话中显示的活动量。消息始终可见。',
+        custom: '自定义：为每个活动类别设置分组与折叠方式。',
+        group: '分组',
+        collapse: '折叠',
+        show: '显示',
+        hide: '隐藏',
+        levels: {
+          minimal: '精简',
+          balanced: '平衡',
+          detailed: '详细',
+          full: '完整'
+        },
+        levelDescriptions: {
+          minimal: '仅子代理保持可见，其余活动折叠为摘要。',
+          balanced: 'Shell 与思考默认折叠，文件编辑和子代理保持展开。',
+          detailed: '所有活动均可见，终端、编辑、思考和子代理默认展开。',
+          full: '所有活动都不分组且完全展开。'
+        },
+        categories: {
+          shell: 'Shell 命令',
+          edit: '文件编辑',
+          thinking: '思考',
+          subagent: '子代理',
+          notices: '通知',
+          otherTools: '其他工具',
+          notes: '说明'
+        }
+      },
       uiScaleTitle: '界面缩放',
       uiScaleDesc: (percent: number) =>
         `缩放整个应用的文字和界面。也可使用 Cmd/Ctrl 加 +、- 或 0 调整。当前：${percent}%`,
@@ -2763,6 +2802,7 @@ export const zhOverrides = {
     exportNeedsHost: name => `浏览器无法保存配置档案归档。请在 Hermes 主机上运行：hermes profile export ${name}`,
     allProfiles: '全部配置档案',
     showAllProfiles: '显示全部配置档案',
+    allGateways: '显示所有网关',
     notServedHere: '此处未提供',
     switchToProfile: name => `切换到 ${name}`,
     switchToConnection: name => `切换到 ${name}`,
@@ -3197,6 +3237,8 @@ export const zhOverrides = {
       copyIdFailed: '无法复制会话 ID',
 
       sessionActions: '会话操作',
+      collapseBranches: '折叠分支对话',
+      expandBranches: '展开分支对话',
       sessionRunning: '会话运行中',
       needsInput: '需要你输入',
       waitingForAnswer: '正在等待你的回答',
@@ -4341,6 +4383,15 @@ export const zhOverrides = {
       thought: '已思考',
       thoughtBriefly: '思考了片刻',
       thoughtFor: duration => `思考了 ${duration}`,
+      activitySummary: (thoughts, commands, analyses, edits, searches) => {
+        const items: string[] = []
+        if (thoughts > 0) items.push(`${thoughts} 个思考`)
+        if (commands > 0) items.push(`${commands} 个命令`)
+        if (analyses > 0) items.push(`${analyses} 个分析`)
+        if (edits > 0) items.push(`${edits} 个编辑`)
+        if (searches > 0) items.push(`${searches} 个搜索`)
+        return items.length > 0 ? `使用了 ${items.join('、')}` : '未使用操作'
+      },
       turnDuration: duration => `本轮耗时 ${duration}`,
       today: time => `今天，${time}`,
       yesterday: time => `昨天，${time}`,
@@ -4550,7 +4601,7 @@ export const zhOverrides = {
       statusError: '错误',
       statusRecovered: '已恢复',
       statusDone: '完成',
-      resultUnavailable: '结果不可用',
+      resultUnavailable: '未返回结果',
       resultInterrupted: '已中断',
       memoryWriteNoted: '已记下记忆写入',
       actions: {

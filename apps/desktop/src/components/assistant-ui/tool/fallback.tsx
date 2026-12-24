@@ -2,7 +2,7 @@
 
 import { type ToolCallMessagePartProps, useAuiState } from '@assistant-ui/react'
 import { useStore } from '@nanostores/react'
-import { motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
   Children,
   createContext,
@@ -46,10 +46,12 @@ import { connectorCalls, mcpTargets } from '@/lib/connector-tools'
 import { PrettyLink, LinkifiedText as SharedLinkifiedText, urlSlugTitleLabel } from '@/lib/external-link'
 import { AlertCircle, CheckCircle2 } from '@/lib/icons'
 import { toolResultRecord } from '@/lib/tool-result-metadata'
+import { firstStringField } from '@/lib/text'
 import { useEnterAnimation } from '@/lib/use-enter-animation'
 import { cn } from '@/lib/utils'
 import { recordPreviewArtifact } from '@/store/preview-status'
 import { sessionCommandApprovalPending } from '@/store/prompts'
+import { $timelineDetails, timelineToolCategory } from '@/store/timeline-details'
 import { $showToolActivity } from '@/store/tool-activity'
 import { $toolRowDismissed, dismissToolRow } from '@/store/tool-dismiss'
 import { $toolProgressFor, formatToolProgress } from '@/store/tool-progress'
@@ -73,6 +75,7 @@ import {
   isFileEditTool,
   isPreviewableTarget,
   looksRedundant,
+  parseMaybeObject,
   type SearchResultRow,
   selectMessageRunning,
   toolCopyPayload,
@@ -378,6 +381,7 @@ function ToolEntry({ part }: ToolEntryProps) {
   const runDisclosureId = useContext(ToolRunDisclosureContext)
   const toolViewMode = useStore($toolViewMode)
   const hideCodeDiffs = useStore($hideCodeDiffs)
+  const timelineDetails = useStore($timelineDetails)
 
   // `ToolFallback` rebuilds the `part` wrapper each render, defeating the memos
   // below and re-running buildToolView (full JSON.stringify of result) on every
@@ -429,7 +433,13 @@ function ToolEntry({ part }: ToolEntryProps) {
   const isPending = messageRunning && result === undefined && completedAt === undefined
   const inlineDiff = inlineDiffFromResult(toolResultRecord(stablePart))
   const isFileEdit = isFileEditTool(toolName)
-  const defaultOpen = Boolean(inlineDiff) && !hideCodeDiffs
+  const collapseByDefault = timelineDetails.categories[timelineToolCategory(toolName)].collapse
+  // File edits open by default only when there is a diff to show: collapsing
+  // them folds that diff, while an edit with no diff (failed/pending) stays
+  // folded like any other scaffolding row.
+  const defaultOpen = isFileEdit
+    ? Boolean(inlineDiff) && !hideCodeDiffs && !collapseByDefault
+    : !collapseByDefault
   const disclosureOpen = useDisclosureOpen(disclosureId, defaultOpen)
   const canDismiss = !isPending && !embedded
   // Only animate entries that mount while their message is actively
@@ -438,6 +448,7 @@ function ToolEntry({ part }: ToolEntryProps) {
   // handles its own enter animation, so embedded children skip it.
   const enterRef = useEnterAnimation(messageRunning && !embedded, `tool-entry:${disclosureId}`)
   const elapsed = useElapsedSeconds(isPending, `tool:${disclosureId}`)
+  const reduced = useReducedMotion()
 
   // A stopped turn is not evidence that an unobserved tool succeeded. Use a
   // presentation-only completion marker, never manufacture a result.
@@ -451,7 +462,6 @@ function ToolEntry({ part }: ToolEntryProps) {
   // Keep counts and saved disclosure intent, but never mount code while hidden.
   // Failed edits still expose their explanation.
   const summaryOnly = hideCodeDiffs && isFileEdit && view.status !== 'error'
-  const open = disclosureOpen && !summaryOnly
   const showInlineDiff = Boolean(view.inlineDiff) && !hideCodeDiffs
   const showPayload = toolViewMode === 'technical' && !(hideCodeDiffs && isFileEdit)
 
@@ -541,6 +551,8 @@ function ToolEntry({ part }: ToolEntryProps) {
       view.terminalExitCode !== undefined ||
       showPayload
     )
+
+  const open = disclosureOpen && !summaryOnly && hasExpandableContent
 
   // copyAction reads the uncapped view.detail; clampForDisplay below only bounds
   // what's painted, so the row's Copy button still yields the full output.
@@ -675,9 +687,17 @@ function ToolEntry({ part }: ToolEntryProps) {
           </span>
         </DisclosureRow>
       </div>
-      {open && (
-        <div className="relative grid w-full min-w-0 max-w-full gap-1.5 overflow-hidden p-1.5">
-          {copyAction.text && (
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            animate={{ height: 'auto' }}
+            className="relative grid w-full min-w-0 max-w-full gap-1.5 overflow-hidden p-1.5"
+            exit={{ height: 0 }}
+            initial={{ height: 0 }}
+            key="tool-body"
+            transition={{ duration: reduced ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {copyAction.text && (
             <CopyButton
               appearance="inline"
               className="absolute right-4 top-1.5 z-10 h-5 gap-0 rounded-md px-1 opacity-5 transition-opacity group-hover/tool-block:opacity-100 hover:opacity-100 focus-visible:opacity-100"
@@ -783,9 +803,10 @@ function ToolEntry({ part }: ToolEntryProps) {
                 )}
               </div>
             ))}
-          {showPayload && <ToolPayloadDisclosure args={part.args} result={part.result} />}
-        </div>
-      )}
+            {showPayload && <ToolPayloadDisclosure args={part.args} result={part.result} />}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
@@ -840,12 +861,15 @@ export type RunItem = { end: number; kind: 'run'; start: number } | { index: num
  * relative to the range. An empty name is a part that isn't a tool call at
  * all, which passes through as its own card.
  */
-export function splitRunItems(toolNames: readonly string[]): RunItem[] {
+export function splitRunItems(
+  toolNames: readonly string[],
+  isSeparate: (toolName: string) => boolean = isCardTool
+): RunItem[] {
   const items: RunItem[] = []
   let run: null | Extract<RunItem, { kind: 'run' }> = null
 
   toolNames.forEach((name, index) => {
-    if (!name || isCardTool(name)) {
+    if (!name || isSeparate(name)) {
       run = null
       items.push({ index, kind: 'card' })
 
@@ -915,6 +939,17 @@ interface ToolRunState {
   live: boolean
   startedAt?: number
   summary: string
+  /** Full command/target per call, for the pair header's hover tooltip. */
+  tooltip: string
+  toolNames: readonly string[]
+}
+
+// The full command/target a call was given — the line's summary truncates, so
+// the pair header keeps the whole thing for hover without printing it.
+function toolTooltip(tool: ToolPart): string {
+  const args = parseMaybeObject(tool.args)
+
+  return firstStringField(args, ['command', 'code', 'path', 'file', 'filepath', 'query', 'url']) || tool.toolName
 }
 
 // assistant-ui compares selector results with `Object.is` and calls the
@@ -991,7 +1026,9 @@ function useToolRun(startIndex: number, endIndex: number): ToolRunState {
                   : Math.min(earliest, tool.timestamp),
             undefined
           ),
-          summary: summarizeToolRun(tools, live)
+          summary: summarizeToolRun(tools, live),
+          tooltip: timelineTools.map(toolTooltip).join('\n'),
+          toolNames: timelineTools.map(tool => tool.toolName)
         }
       }
     }
@@ -1014,17 +1051,19 @@ function useToolRun(startIndex: number, endIndex: number): ToolRunState {
  * the whole of it until the user opens it. `ToolEmbedContext` is false so each
  * row still owns its own chrome (timer / copy) when shown.
  */
-const ToolRun: FC<PropsWithChildren<{ endIndex: number; startIndex: number }>> = ({
+const ToolRun: FC<PropsWithChildren<{ endIndex: number; pair?: boolean; startIndex: number }>> = ({
   children,
   endIndex,
+  pair = false,
   startIndex
 }) => {
   const messageRunning = useAuiState(selectMessageRunning)
 
-  const { completedAt, count, entryIds, key, live, startedAt, summary, approvalActivity } = useToolRun(
+  const { approvalActivity, completedAt, count, entryIds, key, live, startedAt, summary, toolNames } = useToolRun(
     startIndex,
     endIndex
   )
+  const timelineDetails = useStore($timelineDetails)
 
   const sessionId = useStore(useSessionView().$runtimeId)
   // Only a command approval stands in for the turn's terminal rows; a folder
@@ -1036,9 +1075,25 @@ const ToolRun: FC<PropsWithChildren<{ endIndex: number; startIndex: number }>> =
   const rowOpen = useStore(useMemo(() => $anyToolDisclosureOpen(entryIds), [entryIds]))
   const enterRef = useEnterAnimation(messageRunning, `tool-run:${key}`)
   const representedByApproval = approval && currentTurn && approvalActivity
-  const expanded = count < 2 || (persistedOpen ?? rowOpen)
+  const collapseRun = toolNames.some(
+    toolName => timelineDetails.categories[timelineToolCategory(toolName)].collapse
+  )
+  const expanded = count < 2 || (persistedOpen ?? (rowOpen || !collapseRun))
   const collapsed = representedByApproval && !rowOpen && !persistedOpen
   const reduced = useReducedMotion()
+
+  // Inside a reasoning/tool pair the pair's own disclosure owns opening: no
+  // nested run summary header, ticker, or run-level collapse. Rows still keep
+  // their disclosure context so opening one participates in the same store.
+  if (pair) {
+    return (
+      <ToolRunDisclosureContext.Provider value={disclosureId}>
+        <div className="grid min-w-0 max-w-full gap-(--tool-row-gap)" data-tool-group="">
+          {children}
+        </div>
+      </ToolRunDisclosureContext.Provider>
+    )
+  }
 
   // The original runtime stays mounted while its summary owns the activity.
   // Reveal its footprint gradually when the last approval clears, instead of
@@ -1067,7 +1122,20 @@ const ToolRun: FC<PropsWithChildren<{ endIndex: number; startIndex: number }>> =
           />
         )}
         {count > 1 && live && !expanded && <ToolRunTicker>{children}</ToolRunTicker>}
-        {expanded && <div className="grid min-w-0 max-w-full gap-(--tool-row-gap)">{children}</div>}
+        <AnimatePresence initial={false}>
+          {expanded && (
+            <motion.div
+              animate={{ height: 'auto' }}
+              className="grid min-w-0 max-w-full gap-(--tool-row-gap) overflow-hidden"
+              exit={{ height: 0 }}
+              initial={{ height: 0 }}
+              key="tool-run-body"
+              transition={{ duration: reduced ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {children}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </motion.div>
     </ToolRunDisclosureContext.Provider>
   )
@@ -1094,12 +1162,14 @@ function toolGroupKey(toolName: string, args: ToolCallMessagePartProps['args']):
  * for different ranges keeps the decision next to the rendering that depends
  * on it.
  */
-export const ToolGroupSlot: FC<PropsWithChildren<{ endIndex: number; startIndex: number }>> = ({
+export const ToolGroupSlot: FC<PropsWithChildren<{ endIndex: number; pair?: boolean; startIndex: number }>> = ({
   children,
   endIndex,
+  pair = false,
   startIndex
 }) => {
   const showToolActivity = useStore($showToolActivity)
+  const timelineDetails = useStore($timelineDetails)
 
   // Joined rather than returned as an array: assistant-ui compares selector
   // results with `Object.is` and re-runs them on every store update, so a
@@ -1111,7 +1181,28 @@ export const ToolGroupSlot: FC<PropsWithChildren<{ endIndex: number; startIndex:
       .join('\u0000')
   )
 
-  const items = useMemo(() => splitRunItems(toolNameKey.split('\u0000')), [toolNameKey])
+  const { categories } = timelineDetails
+  const items = useMemo(
+    () =>
+      splitRunItems(toolNameKey.split('\u0000'), name => {
+        if (!name) {
+          return true
+        }
+
+        if (name === 'delegate_task') {
+          return !categories.subagent.visible || !categories.subagent.group
+        }
+
+        if (isCardTool(name)) {
+          return true
+        }
+
+        const category = timelineToolCategory(name)
+
+        return !categories[category].visible || !categories[category].group
+      }),
+    [categories, toolNameKey]
+  )
   const rows = Children.toArray(children)
 
   // The run scaffold ("Explored N files") is part of the tool feed and follows
@@ -1127,12 +1218,77 @@ export const ToolGroupSlot: FC<PropsWithChildren<{ endIndex: number; startIndex:
         item.kind === 'card' ? (
           <Fragment key={`card:${item.index}`}>{rows[item.index]}</Fragment>
         ) : (
-          <ToolRun endIndex={startIndex + item.end} key={`run:${item.start}`} startIndex={startIndex + item.start}>
+          <ToolRun
+            endIndex={startIndex + item.end}
+            key={`run:${item.start}`}
+            pair={pair}
+            startIndex={startIndex + item.start}
+          >
             {rows.slice(item.start, item.end + 1)}
           </ToolRun>
         )
       )}
     </ToolEmbedContext.Provider>
+  )
+}
+
+/**
+ * The right-hand pane of a reasoning/tool pair: the tool run's own header
+ * (same summary line the standalone run would show) and an independently
+ * collapsible body. Its open state persists under the run's normal disclosure
+ * id and defaults closed in pair mode.
+ */
+export const ToolPairPane: FC<PropsWithChildren<{ endIndex: number; startIndex: number }>> = ({
+  children,
+  endIndex,
+  startIndex
+}) => {
+  const messageRunning = useAuiState(selectMessageRunning)
+  const { completedAt, key, live, startedAt, summary, tooltip } = useToolRun(startIndex, endIndex)
+  const disclosureId = `tool-run:${key}`
+  const persistedOpen = useStore($toolDisclosureOpen(disclosureId))
+  const open = persistedOpen ?? false
+  const enterRef = useEnterAnimation(messageRunning, `tool-pair:${key}`)
+  const reduced = useReducedMotion()
+
+  return (
+    <div className="contents" data-pair-pane="tool">
+      <div
+        className="min-w-0"
+        data-conversation-scaffold=""
+        data-pair-header=""
+        data-tool-summary=""
+        ref={enterRef}
+        title={tooltip || summary}
+      >
+        <ScaffoldRow
+          onToggle={() => setToolDisclosureOpen(disclosureId, !open)}
+          open={open}
+          trailing={<TimelineTimestamp completedAt={completedAt} timestamp={startedAt} />}
+        >
+          <FadeText className={cn(SCAFFOLD_LABEL_CLASS, 'truncate')}>
+            {live ? <span className="shimmer">{summary}</span> : summary}
+          </FadeText>
+        </ScaffoldRow>
+      </div>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            animate={{ height: 'auto' }}
+            className="grid min-w-0 max-w-full gap-(--tool-row-gap) overflow-hidden"
+            data-pair-body="tool"
+            exit={{ height: 0 }}
+            initial={{ height: 0 }}
+            key="tool-pair-body"
+            transition={{ duration: reduced ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <ToolGroupSlot endIndex={endIndex} pair startIndex={startIndex}>
+              {children}
+            </ToolGroupSlot>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   )
 }
 
