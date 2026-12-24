@@ -668,6 +668,15 @@ async def handle_ws(ws: Any, *, auth_identity: dict | None = None, subprotocol: 
                 **({"session_authority": True} if authority_connection is not None else {}),
             }},
         })
+        if ready_ok and isinstance(auth_identity, dict) and auth_identity.get("provider") == "session-token":
+            # Older token-mode clients (AgentHub) wait for method == "gateway.ready" rather than the
+            # nested event frame above; send the legacy shape after it so they can proceed.
+            await transport.write_async({
+                "jsonrpc": "2.0", "method": "gateway.ready",
+                "params": {"type": "gateway.ready", "payload": {
+                    "session_authority": authority_connection is not None,
+                }},
+            })
         if ready_ok:
             # Live-apply skins Hermes activates mid-conversation, and track this peer for session-less
             # global broadcasts write_json can't route.

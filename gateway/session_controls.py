@@ -356,6 +356,12 @@ class AuthorityConnection:
             # unknown keys; every other handler validates ``profile`` itself.
             if method in _PROFILE_IMPLICIT:
                 params = {key: value for key, value in params.items() if key != 'profile'}
+        # Compatibility for older token-mode clients (AgentHub) that create sessions with the
+        # Desktop surface alias and submit prompts without a submission id.
+        if method == 'session.create' and params.get('source') == 'desktop':
+            params = {**params, 'source': 'gui'}
+        elif method == 'prompt.submit' and not (params.get('submission_id') or params.get('input_id')):
+            params = {**params, 'submission_id': uuid.uuid4().hex}
         from gateway.session_presence import touch
         try:
             touch(self, method, params)  # the user's own input, even when the request is then refused
