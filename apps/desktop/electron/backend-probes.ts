@@ -173,7 +173,9 @@ async function verifyHermesCli(hermesCommand: string, opts?: { shell?: boolean }
       stdio: 'ignore',
       timeout: PROBE_TIMEOUT_MS,
       shell: Boolean(opts?.shell),
-      windowsHide: true
+      windowsHide: true,
+      // The passive update check inside `--version` can exceed the probe budget.
+      env: { ...process.env, HERMES_NO_UPDATE_CHECK: '1' }
     })
 
     return true

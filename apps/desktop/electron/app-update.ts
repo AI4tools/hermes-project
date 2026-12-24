@@ -335,7 +335,7 @@ export function stageResources(
             }
             const pkg = pendingPkgDir(dir)
             fs.rmSync(pkg, { recursive: true, force: true })
-            fs.mkdirSync(pkg, { recursive: true })
+            fs.mkdirSync(pkg, { recursive: true });
             // Windows 自带 bsdtar 支持 zip：tar -xf x.zip -C dir
             (() => {
               // PATH may resolve to MSYS/GNU tar (which chokes on F:\ paths);

@@ -59,7 +59,7 @@ test('reloadUrl cannot break out of the inline script block', () => {
   assert.match(html, /\\u003cscript\\u003ealert/)
 })
 
-test('loadRendererLoadErrorPage loads a data: URL and swallows loadURL rejections', async () => {
+test('loadRendererLoadErrorPage hosts a file: page so Reload can work, and swallows rejections', async () => {
   const loads: string[] = []
 
   const win = {
@@ -71,8 +71,9 @@ test('loadRendererLoadErrorPage loads a data: URL and swallows loadURL rejection
   await loadRendererLoadErrorPage(win, { errorCode: -6, errorDescription: 'torn bundle' })
 
   assert.equal(loads.length, 1)
-  assert.ok(loads[0].startsWith('data:text/html;charset=utf-8,'))
-  assert.ok(decodeURIComponent(loads[0]).includes('torn bundle'))
+  // A data: page cannot navigate to the renderer's file:// URL, so the page is
+  // hosted from a local file; the reload target then works.
+  assert.ok(loads[0].startsWith('file://'), `expected a file: URL, got ${loads[0]}`)
 
   // A rejected loadURL must not become an unhandled rejection — the white
   // screen is strictly better than a crashed recovery path.

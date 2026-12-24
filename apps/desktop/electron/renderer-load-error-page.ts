@@ -17,10 +17,15 @@
  * the window — error code, what is missing, how to repair — with a Reload
  * button, so the white screen becomes a diagnosable, actionable surface.
  *
- * Pure + injectable so it is testable without booting Electron: the page is
- * a self-contained data: URL (no network, no file access), so `loadURL` can
- * never itself fail on a torn install.
+ * The page is hosted from a local file (see loadRendererLoadErrorPage): a
+ * data: page cannot navigate to file:// (Chromium blocks it), which made the
+ * Reload button dead on the terminated-renderer notice.
  */
+
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 export interface RendererLoadErrorDetails {
   /** Chromium error code, e.g. -6 (ERR_FILE_NOT_FOUND) or its name. */
@@ -182,14 +187,33 @@ const DATA_URL_PREFIX = 'data:text/html;charset=utf-8,'
 
 /**
  * Load the visible error page into a window, replacing the white screen.
- * Always resolves — loadURL is the one call that could reject, and a
- * rejection must not be allowed to turn the recovery surface itself blank.
+ * Always resolves — a rejection must not be allowed to turn the recovery
+ * surface itself blank.
+ *
+ * Hosted as a local temp file, not a data: URL: Chromium refuses a data: page
+ * navigating to `file://`, so the Reload button (which targets the renderer
+ * index) was inert. The data: form stays as the fallback when the temp file
+ * cannot be written.
  */
 export async function loadRendererLoadErrorPage(
   win: LoadErrorWindowLike,
   details: RendererLoadErrorDetails = {}
 ): Promise<void> {
-  const url = `${DATA_URL_PREFIX}${encodeURIComponent(buildRendererLoadErrorPage(details))}`
+  const html = buildRendererLoadErrorPage(details)
+
+  try {
+    const dir = path.join(tmpdir(), 'hermes-desktop')
+    mkdirSync(dir, { recursive: true })
+    const file = path.join(dir, `renderer-load-error-${process.pid}.html`)
+    writeFileSync(file, html, 'utf8')
+    await win.loadURL(pathToFileURL(file).toString())
+
+    return
+  } catch {
+    // Fall through to the data: URL.
+  }
+
+  const url = `${DATA_URL_PREFIX}${encodeURIComponent(html)}`
 
   try {
     await win.loadURL(url)
