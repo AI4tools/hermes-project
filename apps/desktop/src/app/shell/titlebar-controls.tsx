@@ -46,6 +46,7 @@ import {
   titlebarToolClusterClass
 } from './titlebar'
 import { TitlebarIcon } from './titlebar-icon'
+import { TitlebarSubagentNav } from './titlebar-subagent-nav'
 
 export interface TitlebarTool extends Tiered {
   id: string
@@ -370,6 +371,7 @@ export function TitlebarControls({ leftTools = [], tools = [], onOpenSettings }:
         {visibleLeftTools.map(tool => (
           <TitlebarToolButton key={tool.id} navigate={navigate} tool={tool} />
         ))}
+        {view === 'chat' && <TitlebarSubagentNav />}
         <Slot area="titleBar.left" />
         <Slot area="titleBar.center" />
       </div>
