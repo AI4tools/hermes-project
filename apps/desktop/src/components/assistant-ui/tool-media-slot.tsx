@@ -2,11 +2,11 @@ import { useAuiState } from '@assistant-ui/react'
 import { useStore } from '@nanostores/react'
 import { type FC, type ReactNode, useEffect, useMemo } from 'react'
 
-import { useComposerScope } from '@/app/chat/composer/scope'
 import { useSessionView } from '@/app/chat/session-view'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { type Contribution, useContributions } from '@/contrib'
 import { $pluginRecords } from '@/contrib/plugins-store'
+import { useMediaOwner } from '@/hooks/use-media-image'
 import { mediaKind, mediaMime, mediaName, resolveMediaDisplaySrc, resolveMediaPlaybackSrc } from '@/lib/media'
 import {
   claimPatternMatches,
@@ -21,7 +21,6 @@ import {
   type ToolMediaRendererProps
 } from '@/lib/tool-media-renderers'
 import { $gateway } from '@/store/gateway'
-import { $connection } from '@/store/session'
 import {
   $toolMediaOwners,
   ensureToolMediaOwners,
@@ -210,17 +209,4 @@ function claimsTool(claims: readonly Contribution[], toolName: string): boolean 
       tools.some(pattern => typeof pattern === 'string' && claimPatternMatches(pattern, toolName))
     )
   })
-}
-
-/** The chat's owning connection/profile, as the built-in image reads it. */
-function useMediaOwner() {
-  const connection = useStore($connection)
-  const scope = useComposerScope()
-  const connectionId = scope.connectionId || connection?.connectionId
-  const profile = scope.profile ?? connection?.profile
-
-  return useMemo(
-    () => (scope.connectionId || scope.profile ? { connectionId, profile } : undefined),
-    [scope.connectionId, scope.profile, connectionId, profile]
-  )
 }

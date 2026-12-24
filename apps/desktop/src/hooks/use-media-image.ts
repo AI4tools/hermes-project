@@ -1,7 +1,9 @@
 import { useStore } from '@nanostores/react'
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 
+import { type OwnerScope } from '@/api/client'
 import { useComposerScope } from '@/app/chat/composer/scope'
+import { useSessionView } from '@/app/chat/session-view'
 import {
   gatewayImageProxyDataUrl,
   getMediaImageDimensions,
@@ -14,6 +16,39 @@ import {
   resolveMediaDisplaySrc
 } from '@/lib/media'
 import { $connection } from '@/store/session'
+import { isSessionOwnerRoute } from '@/store/session-request-router'
+import { knownOwnerForSession } from '@/store/session-states'
+
+/** The media owner of the current session: its composer scope when explicit,
+ *  else the session's known route, so a local chat keeps reading local media
+ *  while another gateway is active. */
+export function useMediaOwner(): OwnerScope | undefined {
+  const connection = useStore($connection)
+  const scope = useComposerScope()
+  const view = useSessionView()
+  const storedId = useStore(view.$storedId)
+  const runtimeId = useStore(view.$runtimeId)
+
+  const connectionId = scope.connectionId || connection?.connectionId
+  const profile = scope.profile ?? connection?.profile
+  const sessionId = storedId || runtimeId
+  const knownOwner = sessionId ? knownOwnerForSession(sessionId) : undefined
+  const route = isSessionOwnerRoute(knownOwner) ? knownOwner : undefined
+  const routeConnectionId = route?.connectionId
+  const routeProfile = route ? route.targetProfile ?? route.profile : undefined
+
+  return useMemo(() => {
+    if (scope.connectionId || scope.profile) {
+      return { connectionId, profile }
+    }
+
+    if (routeConnectionId) {
+      return { connectionId: routeConnectionId, profile: routeProfile }
+    }
+
+    return undefined
+  }, [scope.connectionId, scope.profile, connectionId, profile, routeConnectionId, routeProfile])
+}
 
 /** Keep a frame for one source/owner for its mounted lifetime. Hints are not
  * intrinsic dimensions: a cold image is contained in that frame, not allowed
@@ -30,14 +65,7 @@ export function useMediaImage(
   { preservePendingFrame = false }: { preservePendingFrame?: boolean } = {}
 ) {
   const connection = useStore($connection)
-  const scope = useComposerScope()
-  const connectionId = scope.connectionId || connection?.connectionId
-  const profile = scope.profile ?? connection?.profile
-
-  const owner = useMemo(
-    () => (scope.connectionId || scope.profile ? { connectionId, profile } : undefined),
-    [scope.connectionId, scope.profile, connectionId, profile]
-  )
+  const owner = useMediaOwner()
 
   const key = mediaImageKey(path, connection, owner)
   const ownerKey = mediaImageKey('', connection, owner)

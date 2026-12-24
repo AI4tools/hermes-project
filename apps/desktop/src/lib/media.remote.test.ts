@@ -101,6 +101,13 @@ describe('mediaExternalUrl', () => {
     expect(mediaExternalUrl('/tmp/a.png')).toBe('file:///tmp/a.png')
   })
 
+  it('keeps a local-owned file local while the active gateway is remote', () => {
+    $connection.set(
+      { connectionId: 'cloud-ecs', mode: 'remote', baseUrl: 'https://gw', profile: 'default', token: 'secret' } as never
+    )
+    expect(mediaExternalUrl('/tmp/a.png', { connectionId: 'local', profile: 'default' })).toBe('file:///tmp/a.png')
+  })
+
   // #84361: the raw `file://${path}` concat broke on URL-structural
   // characters — `#`/`?` truncated the path at the fragment/query boundary
   // and a stray `%` made the main process's fileURLToPath throw.
@@ -245,6 +252,31 @@ describe('resolveMediaDisplaySrc', () => {
       connectionId: 'win-gw',
       path: `/api/fs/read-data-url?path=${encodeURIComponent('C:\\Users\\me\\a b.png')}`,
       profile: 'work'
+    })
+  })
+
+  it('prefers a local read for an unowned path while the active gateway is remote', async () => {
+    const readFileDataUrl = vi.fn(async () => 'data:image/png;base64,bG9jYWw=')
+    vi.stubGlobal('window', { hermesDesktop: { api, readFileDataUrl } })
+    $connection.set({ connectionId: 'cloud-ecs', mode: 'remote', profile: 'default' } as never)
+
+    await expect(resolveMediaDisplaySrc('/Users/me/pic.png')).resolves.toBe('data:image/png;base64,bG9jYWw=')
+    expect(readFileDataUrl).toHaveBeenCalledWith('/Users/me/pic.png')
+    expect(api).not.toHaveBeenCalled()
+  })
+
+  it('falls back to the active gateway when the local read fails', async () => {
+    const readFileDataUrl = vi.fn(async () => {
+      throw new Error('ENOENT')
+    })
+    vi.stubGlobal('window', { hermesDesktop: { api, readFileDataUrl } })
+    $connection.set({ mode: 'remote', profile: 'remote-work' } as never)
+
+    await expect(resolveMediaDisplaySrc('/srv/out.png')).resolves.toBe('data:image/png;base64,ZHVtbXk=')
+    expect(readFileDataUrl).toHaveBeenCalledWith('/srv/out.png')
+    expect(api).toHaveBeenCalledWith({
+      path: `/api/fs/read-data-url?path=${encodeURIComponent('/srv/out.png')}`,
+      profile: 'remote-work'
     })
   })
 })

@@ -3,7 +3,12 @@ import { fileUrlToNativePath, LOCAL_CONNECTION_ID } from '@hermes/shared'
 import { capabilityScoped, hermesApi, type OwnerScope, sessionFileOwnerScope } from '@/api/client'
 import type { HermesConnection } from '@/global'
 import { translateNow } from '@/i18n'
-import { desktopFsCacheKey, isReadFileErrorResult, readDesktopFileDataUrl } from '@/lib/desktop-fs'
+import {
+  desktopFsCacheKey,
+  isReadFileErrorResult,
+  readDesktopFileDataUrl,
+  readDesktopFileDataUrlLocalFirst
+} from '@/lib/desktop-fs'
 import { hostHas } from '@/lib/host-capabilities'
 import { LruCache } from '@/lib/lru-cache'
 import { capitalize } from '@/lib/text'
@@ -177,7 +182,7 @@ export async function resolveMediaDisplaySrc(path: string, owner?: OwnerScope): 
   }
 
   if (window.hermesDesktop && isRemoteGateway()) {
-    return gatewayMediaDataUrl(path)
+    return readDesktopFileDataUrlLocalFirst(filePathFromMediaPath(path))
   }
 
   if (!window.hermesDesktop?.readFileDataUrl) {
@@ -305,12 +310,15 @@ export async function resolveMediaPlaybackSrc(path: string, owner?: OwnerScope, 
 // URL: its gateway files save through the ticketed bridge
 // (downloadGatewayMediaFile) instead. A data: or blob: URL is no gateway
 // path: it stays as it is, on every host.
-export function mediaExternalUrl(path: string): string {
+export function mediaExternalUrl(path: string, owner?: OwnerScope): string {
   if (/^(?:https?|data|blob):/i.test(path)) {
     return path
   }
 
-  if (isRemoteGateway()) {
+  const ownerConnectionId = owner?.connectionId
+  const remote = ownerConnectionId ? ownerConnectionId !== LOCAL_CONNECTION_ID : isRemoteGateway()
+
+  if (remote) {
     const conn = $connection.get()
 
     if (conn?.baseUrl && conn.token && hostHas('urlTokenAuth')) {
