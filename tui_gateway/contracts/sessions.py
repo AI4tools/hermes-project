@@ -5,6 +5,8 @@ listing/browsing stored rows, spawn-tree snapshots, event replay and the statele
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import Field
 
 from .base import JsonValue, Params, Result, WireEnum
@@ -381,6 +383,21 @@ class SessionCwdSetResult(SessionLiveInfo):
 
 method("session.cwd.set", params=SessionCwdSetParams, result=SessionCwdSetResult,
        doc="Change a live, idle session's working directory.")
+
+
+class SessionModeSetParams(Params):
+    session_id: str
+    mode: Literal["code", "plan"]
+    profile: str | None = None
+
+
+class SessionModeSetResult(Result):
+    mode: str
+    rebuilt: bool
+
+
+method("session.mode.set", params=SessionModeSetParams, result=SessionModeSetResult,
+       doc="Persist a session's Code/Plan posture; a change evicts its cached agent for the next turn.")
 
 
 # ── live-session lifecycle ────────────────────────────────────────────────────────────────────

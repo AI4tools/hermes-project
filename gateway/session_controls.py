@@ -252,7 +252,8 @@ class AuthorityConnection:
                     'plugins.list': self.plugins_list, 'command.observe': self.command_observe,
                     'slash.exec': self.slash_exec, 'command.dispatch': self.command_dispatch,
                     'session.list': self.list_sessions, 'session.info': self.info,
-                    'session.mutate': self.mutate, 'bot_relay.deliver': self.bot_deliver,
+                    'session.mutate': self.mutate, 'session.mode.set': self.set_mode,
+                    'bot_relay.deliver': self.bot_deliver,
                     'bot_relay.settle': self.bot_settle, 'bot_relay.cancel': self.bot_cancel,
                     'bot_relay.roster.sync': self.bot_roster, 'bot_relay.outbox.drain': self.bot_outbox,
                     'bot_relay.reply': self.bot_reply, 'a2a.forward': self.a2a_forward,
@@ -601,6 +602,25 @@ class AuthorityConnection:
                                    'parameters': sorted(CREATE_FIELDS | {'title'})},
                 # Main's ``gateway.ready.skin``: the canonical client's own ready carries it.
                 'skin': await asyncio.to_thread(resolved_skin)}
+
+    async def set_mode(self, ref, params):
+        self.authority.authorize(self.actor, ref, 'session:control')
+        from tui_gateway.session_mode import read_mode, write_mode
+        store = authority_persistence(self.authority)
+        previous = await asyncio.to_thread(read_mode, ref.session_id, store=store)
+        try:
+            mode = await asyncio.to_thread(write_mode, ref.session_id, params.get('mode'), store=store)
+        except ValueError as exc:
+            raise AuthorityRefusal('invalid_params', field='mode', detail=str(exc)) from None
+        if mode == previous:
+            return {'mode': mode, 'rebuilt': False}
+        live = self.authority.sessions.get(ref.session_id)
+        runner = self.authority.runner
+        evict = getattr(runner, '_evict_cached_agent', None)
+        rebuilt = bool(live is not None and callable(evict))
+        if rebuilt:
+            evict(live.route, release_after_turn=True)
+        return {'mode': mode, 'rebuilt': rebuilt}
 
     async def info(self, ref, params):
         from gateway.session_local_inventory import snapshot_info

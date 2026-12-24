@@ -33,6 +33,40 @@ def _session_method(name: str, *, live: bool = False):
     return lambda fn: method(name)((_with_live_session if live else _with_session)(fn))
 
 
+@_session_method("session.mode.set")
+def _(rid, params, session):
+    """Persist the Code/Plan posture and rebuild this session's agent.
+
+    The rebuild is immediate but never touches the running turn: a turn already streaming holds its
+    own agent reference, so the new tool surface (plan mode drops write/terminal/browser-exec and
+    delegate_task) applies from the NEXT turn — the semantics the composer's mode pill promises.
+    """
+    from tui_gateway.session_mode import write_mode
+
+    try:
+        mode = write_mode(session["session_key"], _str_param(params, "mode"))
+    except ValueError as exc:
+        return _err(rid, 4003, str(exc))
+    except Exception as exc:  # noqa: BLE001 -- the store is the only failure path; report it
+        return _err(rid, 5031, f"could not persist session mode: {exc}")
+
+    rebuilt = False
+
+    if session.get("agent") is not None:
+        try:
+            from tui_gateway.agent_callbacks import _rebuild_session_agent
+            _rebuild_session_agent(
+                session.get("session_id") or session["session_key"], session,
+                session_id=session["session_key"],
+                platform_override=_session_source(session),
+                context_cwd_is_launch_artifact=_context_cwd_is_launch_artifact(session))
+            rebuilt = True
+        except Exception:  # noqa: BLE001 -- the posture is persisted; the next build applies it
+            logger.warning("session.mode.set: agent rebuild failed", exc_info=True)
+
+    return _ok(rid, {"mode": mode, "rebuilt": rebuilt})
+
+
 def _with_db(code: int, *, session_scoped: bool):
     """Append the storage handle on the session's db (after ``_with_session``) or ``_profile_db(params)``; ``code``
     when None."""
@@ -326,7 +360,8 @@ def _create_session(rid, params: dict, *, copy_parent_history: bool = False) -> 
             "pending_hidden": _flag(params, "hidden"), "room_plumbing": _flag(params, "room_plumbing"),
             "follow_profile_config": _flag(params, "follow_profile_config"),
             "profile_home": str(profile_home) if profile_home is not None else None,
-            "running": False, "session_key": key, "show_reasoning": _load_show_reasoning(), "source": source,
+            "running": False, "session_key": key, "session_id": sid, "show_reasoning": _load_show_reasoning(),
+            "source": source,
             "slash_worker": None, "tool_progress_mode": _load_tool_progress_mode(), "tool_started_at": {},
             "transport": current_transport() or _stdio_transport,
             "auth_user_id": _transport_auth_user_id(current_transport())}

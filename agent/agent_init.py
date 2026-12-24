@@ -1011,12 +1011,15 @@ def _load_tools(agent, enabled_toolsets, disabled_toolsets):
     import model_tools
     from agent.oneshot_footprint import agent_is_oneshot
     from toolsets import agent_tool_surface, session_disabled_toolsets, tool_selection_key
+    from agent.mode_context import disabled_tools_for_mode, plan_mode_active
     agent._configured_disabled_toolsets, disabled_toolsets = disabled_toolsets, session_disabled_toolsets(
         disabled_toolsets, getattr(agent, "platform", None), oneshot=agent_is_oneshot(agent))  # pin restore reads both
     agent.disabled_toolsets = disabled_toolsets  # so the tool_search bridge and delegate children drop them too
+    agent.plan_mode = plan_mode_active()  # Code/Plan posture this surface was built for
     agent._tool_snapshot_selection = tool_selection_key(enabled_toolsets, disabled_toolsets)  # tools[] freeze gate
     agent.tools = agent_tool_surface(agent, model_tools.get_tool_definitions(
-        enabled_toolsets=enabled_toolsets, disabled_toolsets=disabled_toolsets, quiet_mode=agent.quiet_mode) or [])
+        enabled_toolsets=enabled_toolsets, disabled_toolsets=disabled_toolsets, quiet_mode=agent.quiet_mode,
+        disabled_tools=list(disabled_tools_for_mode()) or None) or [])
     agent.valid_tool_names = {tool["function"]["name"] for tool in agent.tools} if agent.tools else set()
     # Kanban guidance is session-static for the dispatcher-owned worker only. Profiles may
     # expose kanban_show interactively, and children/cron runs inherit the env var, without

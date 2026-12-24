@@ -30,6 +30,35 @@ if TYPE_CHECKING:  # string annotations only; never imported at runtime (cycle)
 logger = logging.getLogger("gateway.run")
 
 
+def _session_plan_mode(runner, session_id) -> bool:
+    """Whether the stored Code/Plan posture for *session_id* is Plan.
+
+    Prefers the active authority's persistence store (the profile's ``state_meta``), falls back
+    to the default reader, and treats any failure as Code so an agent build never fails because
+    the posture could not be read.
+    """
+    from gateway.session_authorities import active_authority
+    from gateway.session_persistence import authority_persistence
+    from tui_gateway.session_mode import MODE_PLAN, read_mode
+
+    try:
+        authority = active_authority(runner)
+        store = authority_persistence(authority) if authority is not None else None
+    except Exception:
+        logger.debug("session mode: authority store unavailable for %s", session_id, exc_info=True)
+        store = None
+    if store is not None:
+        try:
+            return read_mode(session_id, store=store) == MODE_PLAN
+        except Exception:
+            logger.debug("session mode: authority store read failed for %s", session_id, exc_info=True)
+    try:
+        return read_mode(session_id) == MODE_PLAN
+    except Exception:
+        logger.debug("session mode read failed for %s", session_id, exc_info=True)
+        return False
+
+
 class GatewaySessionAgentMixin:
     # ── agent resolution (cache reuse vs fresh build) ───────────────────────────────────────
 
@@ -156,6 +185,7 @@ class GatewaySessionAgentMixin:
 
     def _build_fresh_agent(self, turn_route, platform_key, combined_ephemeral, max_iterations,
                            reasoning_config, pr, skip_context_files):
+        from agent.mode_context import plan_mode_scope
         from gateway.run import _checkpoint_agent_kwargs
         ctx = self._ctx
         runner = self._runner
@@ -164,34 +194,36 @@ class GatewaySessionAgentMixin:
         from gateway.session_policy import policy_for_source
         from gateway.session_worker_construct import session_prefill
         policy = policy_for_source(runner, src)
-        return ctx.AIAgent(
-            model=turn_route["model"], **turn_route["runtime"], **_checkpoint_agent_kwargs(ctx.user_config),
-            max_iterations=max_iterations, quiet_mode=not bool(policy and policy.verbose), verbose_logging=False,
-            enabled_toolsets=ctx.enabled_toolsets, disabled_toolsets=ctx.disabled_toolsets,
-            ephemeral_system_prompt=combined_ephemeral or None,
-            prefill_messages=(session_prefill(active_authority(runner), policy, src.chat_id) if policy
-                              else runner._prefill_messages) or None,
-            reasoning_config=reasoning_config, service_tier=turn_route.get("service_tier"),
-            request_overrides=turn_route.get("request_overrides"),
-            providers_allowed=pr.get("only"), providers_ignored=pr.get("ignore"), providers_order=pr.get("order"),
-            provider_sort=pr.get("sort"), provider_require_parameters=pr.get("require_parameters", False),
-            provider_data_collection=pr.get("data_collection"),
-            session_id=ctx.session_id, platform=platform_key,
-            user_id=src.user_id, user_id_alt=src.user_id_alt, user_name=src.user_name,
-            chat_id=src.chat_id, chat_name=src.chat_name, chat_type=src.chat_type, thread_id=src.thread_id,
-            gateway_session_key=ctx.session_key, persistence=getattr(runner, "persistence", None),
-            # Reload from disk — do not reuse the startup snapshot.
-            # See #60955.
-            fallback_model=None if api_runtime_locked() else self._runner._refresh_fallback_model(),
-            skip_context_files=skip_context_files,
-            # Keep the persona even with minimal context: soul identity is one small file.
-            load_soul_identity=not bool(policy and policy.ignore_rules),
-            skip_memory=bool(policy and policy.ignore_rules),
-            pass_session_id=bool(policy and policy.pass_session_id),
-            # A local session's frozen budget (`--run-budget` / its profile's agent.run_budget_seconds);
-            # None leaves the agent reading the owner's config, as before.
-            run_budget_seconds=policy.run_budget_seconds if policy else None,
-        )
+        plan_mode = _session_plan_mode(runner, ctx.session_id or ctx.session_key)
+        with plan_mode_scope(plan_mode):
+            return ctx.AIAgent(
+                model=turn_route["model"], **turn_route["runtime"], **_checkpoint_agent_kwargs(ctx.user_config),
+                max_iterations=max_iterations, quiet_mode=not bool(policy and policy.verbose), verbose_logging=False,
+                enabled_toolsets=ctx.enabled_toolsets, disabled_toolsets=ctx.disabled_toolsets,
+                ephemeral_system_prompt=combined_ephemeral or None,
+                prefill_messages=(session_prefill(active_authority(runner), policy, src.chat_id) if policy
+                                  else runner._prefill_messages) or None,
+                reasoning_config=reasoning_config, service_tier=turn_route.get("service_tier"),
+                request_overrides=turn_route.get("request_overrides"),
+                providers_allowed=pr.get("only"), providers_ignored=pr.get("ignore"), providers_order=pr.get("order"),
+                provider_sort=pr.get("sort"), provider_require_parameters=pr.get("require_parameters", False),
+                provider_data_collection=pr.get("data_collection"),
+                session_id=ctx.session_id, platform=platform_key,
+                user_id=src.user_id, user_id_alt=src.user_id_alt, user_name=src.user_name,
+                chat_id=src.chat_id, chat_name=src.chat_name, chat_type=src.chat_type, thread_id=src.thread_id,
+                gateway_session_key=ctx.session_key, persistence=getattr(runner, "persistence", None),
+                # Reload from disk — do not reuse the startup snapshot.
+                # See #60955.
+                fallback_model=None if api_runtime_locked() else self._runner._refresh_fallback_model(),
+                skip_context_files=skip_context_files,
+                # Keep the persona even with minimal context: soul identity is one small file.
+                load_soul_identity=not bool(policy and policy.ignore_rules),
+                skip_memory=bool(policy and policy.ignore_rules),
+                pass_session_id=bool(policy and policy.pass_session_id),
+                # A local session's frozen budget (`--run-budget` / its profile's agent.run_budget_seconds);
+                # None leaves the agent reading the owner's config, as before.
+                run_budget_seconds=policy.run_budget_seconds if policy else None,
+            )
 
     def _resolve_turn_agent(self, turn_route, platform_key, combined_ephemeral, max_iterations, reasoning_config, pr):
         """Reuse this session's cached AIAgent (frozen system prompt + tool schemas → prompt cache
@@ -216,8 +248,12 @@ class GatewaySessionAgentMixin:
         # (disk I/O under the lock stalls the idle-sweep watcher and Discord heartbeats). A chain
         # configured after caching must reach the next turn; per-session serialization keeps it safe.
         locked = api_runtime_locked() is not None
-        if found.reused and agent is not None and locked and getattr(agent, "_fallback_activated", False):
-            # A cached agent already moved onto a fallback provider cannot serve a confirmed lock.
+        if found.reused and agent is not None and (
+                bool(getattr(agent, "plan_mode", False))
+                != _session_plan_mode(runner, ctx.session_id or ctx.session_key)
+                or (locked and getattr(agent, "_fallback_activated", False))):
+            # A cached agent cannot serve a changed Code/Plan posture or a confirmed lock after
+            # moving onto a fallback provider; discard it and rebuild below.
             found.evicted, found.reused, agent = agent, False, None
             with cache_lock:
                 cache.pop(ctx.session_key, None)

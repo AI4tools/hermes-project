@@ -3589,6 +3589,24 @@
       }
     },
     {
+      "name": "session.mode.set",
+      "summary": "Persist a session's Code/Plan posture; a change evicts its cached agent for the next turn.",
+      "params": [
+        {
+          "name": "params",
+          "schema": {
+            "$ref": "#/components/schemas/SessionModeSetParams"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/SessionModeSetResult"
+        }
+      }
+    },
+    {
       "name": "session.most_recent",
       "summary": "Most recent human-facing session; errors fold into a null session_id.",
       "params": [
@@ -40262,6 +40280,60 @@
           }
         },
         "title": "SessionLiveInfo",
+        "type": "object"
+      },
+      "SessionModeSetParams": {
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "code",
+              "plan"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Profile"
+          }
+        },
+        "required": [
+          "session_id",
+          "mode"
+        ],
+        "title": "SessionModeSetParams",
+        "type": "object"
+      },
+      "SessionModeSetResult": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "rebuilt": {
+            "title": "Rebuilt",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mode",
+          "rebuilt"
+        ],
+        "title": "SessionModeSetResult",
         "type": "object"
       },
       "SessionMostRecentParams": {

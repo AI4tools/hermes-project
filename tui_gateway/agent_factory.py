@@ -651,6 +651,30 @@ def _make_agent(
     reasoning_config_override: dict | None = None, service_tier_override: str | None = None,
     platform_override: str | None = None, context_cwd_is_launch_artifact: bool | None = None,
     cwd_override: str | None = None, auth_user_id: str | None = None, persistence=None):
+    """Build a session's agent under its Code/Plan posture.
+
+    The posture is read at build time from ``state_meta``; a switch resets the agent, so the next
+    turn rebuilds through here and gets the restricted tool surface (see agent/mode_context.py).
+    """
+    from agent.mode_context import plan_mode_scope
+    from tui_gateway.session_mode import MODE_PLAN, read_mode
+
+    with plan_mode_scope(read_mode(session_id or key) == MODE_PLAN):
+        return _make_agent_unscoped(
+            sid, key, session_id=session_id, session_db=session_db,
+            model_override=model_override, provider_override=provider_override,
+            reasoning_config_override=reasoning_config_override,
+            service_tier_override=service_tier_override, platform_override=platform_override,
+            context_cwd_is_launch_artifact=context_cwd_is_launch_artifact, cwd_override=cwd_override,
+            auth_user_id=auth_user_id, persistence=persistence)
+
+
+def _make_agent_unscoped(
+    sid: str, key: str, session_id: str | None = None, session_db=None,
+    model_override: dict | str | None = None, provider_override: str | None = None,
+    reasoning_config_override: dict | None = None, service_tier_override: str | None = None,
+    platform_override: str | None = None, context_cwd_is_launch_artifact: bool | None = None,
+    cwd_override: str | None = None, auth_user_id: str | None = None, persistence=None):
     # AC-4 test seam: dead unless armed by the isolated certify harness.
     from tui_gateway.synthetic_turn import maybe_build_synthetic_agent
     synthetic = maybe_build_synthetic_agent(session_id or key, model_override)

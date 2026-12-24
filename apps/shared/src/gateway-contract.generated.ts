@@ -3571,6 +3571,15 @@ export interface SessionCwdSetResult {
   lazy?: boolean | null
   [key: string]: unknown
 }
+export interface SessionModeSetParams {
+  session_id: string
+  mode: 'code' | 'plan'
+  profile?: string | null
+}
+export interface SessionModeSetResult {
+  mode: string
+  rebuilt: boolean
+}
 export interface SessionCloseParams {
   session_id: string
   profile?: string | null
@@ -6808,6 +6817,8 @@ export interface RpcMethods {
   'session.interrupt': { params: SessionInterruptParams; result: SessionInterruptResult }
   /** Human-facing stored sessions, most recent first (sub-agent / kanban sources denied). */
   'session.list': { params: SessionListParams; result: SessionListResult }
+  /** Persist a session's Code/Plan posture; a change evicts its cached agent for the next turn. */
+  'session.mode.set': { params: SessionModeSetParams; result: SessionModeSetResult }
   /** Most recent human-facing session; errors fold into a null session_id. */
   'session.most_recent': { params: SessionMostRecentParams; result: SessionMostRecentResult }
   /** Redirect the active turn (queued for the next turn while the agent is still building). */
@@ -7142,6 +7153,7 @@ export const RPC_METHODS = [
   'session.history',
   'session.interrupt',
   'session.list',
+  'session.mode.set',
   'session.most_recent',
   'session.redirect',
   'session.resume',
