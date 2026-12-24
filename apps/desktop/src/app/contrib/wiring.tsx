@@ -39,9 +39,11 @@ import { type ChatMessage, chatMessageText } from '@/lib/chat-messages'
 import { isMessagingSource } from '@/lib/session-source'
 import { activateWakeIndicator } from '@/lib/wake-indicator'
 import { playWakeSound } from '@/lib/wake-sound'
+import { $showAllGateways } from '@/store/all-gateways'
 import { $billingSettingsRequest } from '@/store/billing-block'
 import { $desktopBoot } from '@/store/boot'
 import { requestVoiceConversationStart } from '@/store/composer'
+import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { $activeConnectionId } from '@/store/connections'
 import { $cronReviewRequest, setCronFocusJobId } from '@/store/cron'
 import { reconnectGateway } from '@/store/gateway-reconnect'
@@ -102,7 +104,6 @@ import { closeWorkspaceTab } from '../chat/close-tab'
 import { requestComposerInsert } from '../chat/composer/focus'
 import { useComposerActions } from '../chat/hooks/use-composer-actions'
 import { openNewSessionTab as openNewSessionTabAction } from '../chat/new-session-tab'
-import { wireSubagentTabs } from '../chat/subagent-tabs'
 import { CommandPalette } from '../command-palette'
 import { triggerAndRefreshCronJobs } from '../cron/cron-actions'
 import { useGatewayBoot } from '../gateway/hooks/use-gateway-boot'
@@ -210,10 +211,13 @@ function useRouteRequestNavigation(navigate: ReturnType<typeof useNavigate>): vo
   const routeRequest = useStore($routeRequest)
   const routeRequestSeenRef = useRef(0)
 
-  // eslint-disable-next-line no-restricted-syntax -- one-shot request-seen sentinel, not an atom mirror
-  useEffect(() => {
-    wireSubagentTabs()
-  }, [])
+  // Sub-agent/fork tabs are no longer auto-opened: focusing a conversation used to spawn one tab
+  // per child it ever forked, so opening a branched chat left several fork windows behind. The
+  // current conversation stays the only window; a child is still reachable from the sidebar /
+  // composer chip when wanted.
+  // useEffect(() => {
+  //   wireSubagentTabs()
+  // }, [])
 
   useEffect(() => {
     if (!routeRequest || routeRequest.seq === routeRequestSeenRef.current) {
@@ -356,6 +360,11 @@ export function ContribWiring({ children }: { children: ReactNode }) {
   const activeConnectionId = useStore($activeConnectionId)
   const activeGatewayProfile = useStore($activeGatewayProfile)
   const profileScope = useStore($profileScope)
+  const showAllGateways = useStore($showAllGateways)
+  const connectionsRegistry = useStore($connectionsRegistry)
+  // A multi-gateway window defaults to the unified all-gateways sidebar view;
+  // the list fetches fan in across every gateway through the all-profiles scope.
+  const allGateways = showAllGateways && (connectionsRegistry?.connections.length ?? 0) > 1
   const boot = useStore($desktopBoot)
 
   const routedSessionId = routeSessionId(location.pathname)
@@ -446,7 +455,7 @@ export function ContribWiring({ children }: { children: ReactNode }) {
   )
 
   const { loadMoreMessagingForPlatform, loadMoreSessions, refreshCronJobs, refreshMessagingSessions, refreshSessions } =
-    useSessionListActions({ profileScope })
+    useSessionListActions({ profileScope: allGateways ? ALL_PROFILES : profileScope })
 
   const { changeSessionCwd, refreshProjectBranch } = useCwdActions({
     activeSessionIdRef,

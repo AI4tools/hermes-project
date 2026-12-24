@@ -5,9 +5,11 @@ import { useMemo } from 'react'
 import { $apiRequestScope } from '@/api/client'
 import type { DesktopConnectionsRegistry } from '@/global'
 import type { SessionInfo } from '@/hermes'
+import { translateNow, useI18n } from '@/i18n'
 import { isBrowserHostedDesktop } from '@/lib/platform'
 import { resolveProfileColor } from '@/lib/profile-color'
 import { $connectionsRegistry } from '@/store/connection-registry-state'
+import { $activeConnectionId } from '@/store/connections'
 import { $primaryGatewayRoute } from '@/store/gateway-primary-route'
 import { $sidebarShowArchived } from '@/store/layout'
 import { $profileColors, $profiles, normalizeProfileKey } from '@/store/profile'
@@ -37,6 +39,70 @@ export function showsProfileTotals(connectionId: string | null | undefined, embe
   }
 
   return !connectionId || (connectionId === LOCAL_CONNECTION_ID && isBrowserHostedDesktop())
+}
+
+/** One group per gateway, every profile's chats together, for the all-gateways
+ *  sidebar mode. Untagged rows belong to the primary pool (`registry.primary`,
+ *  else the active gateway, else `local`). Registry gateways are seeded even
+ *  with no sessions; the active gateway leads, the rest follow registry order. */
+export function buildGatewayOnlySessionGroups(
+  sessions: SessionInfo[],
+  registry: DesktopConnectionsRegistry | null,
+  activeConnectionId: null | string,
+  localLabel: string = translateNow('settings.gateway.webappHostTitle')
+): SidebarSessionGroup[] {
+  const bareOwner = registry?.primary ?? activeConnectionId ?? LOCAL_CONNECTION_ID
+  const byConnection = new Map<string, SidebarSessionGroup>()
+
+  const ensure = (connectionId: string): SidebarSessionGroup => {
+    const existing = byConnection.get(connectionId)
+
+    if (existing) {
+      return existing
+    }
+
+    const group: SidebarSessionGroup = {
+      id: JSON.stringify(['gateway', connectionId]),
+      label: gatewayLabel(connectionId, registry, localLabel),
+      connectionId,
+      mode: 'gateway',
+      path: null,
+      sessions: []
+    }
+
+    byConnection.set(connectionId, group)
+
+    return group
+  }
+
+  for (const connection of registry?.connections ?? []) {
+    ensure(connection.id)
+  }
+
+  for (const session of sessions) {
+    const owner = session.connection_id || bareOwner
+
+    ensure(owner).sessions.push(session)
+  }
+
+  const registryOrder = (registry?.connections ?? []).map(connection => connection.id)
+
+  const rank = (connectionId: string): number => {
+    if (activeConnectionId && connectionId === activeConnectionId) {
+      return -1
+    }
+
+    const index = registryOrder.indexOf(connectionId)
+
+    return index >= 0 ? index : registryOrder.length
+  }
+
+  return [...byConnection.values()].sort((a, b) => {
+    const left = rank(a.connectionId ?? '')
+    const right = rank(b.connectionId ?? '')
+
+    return left - right || (a.connectionId ?? '').localeCompare(b.connectionId ?? '')
+  })
 }
 
 /** One group per exact owner `[connectionId, profile]`. Group identity never
@@ -142,8 +208,15 @@ export function withEmptyProfileGroups(
 /** Owner groups for the recents list. Every listed profile keeps its section even with no chats,
  *  unless the list is a narrowed view (filters, archive) or failed to load, or that profile's own
  *  scan failed (empty there means unread, not "No sessions yet"). */
-export function useGatewaySessionGroups(sessions: SessionInfo[], enabled: boolean, narrowed = true) {
+export function useGatewaySessionGroups(
+  sessions: SessionInfo[],
+  enabled: boolean,
+  narrowed = true,
+  byGateway = false
+) {
+  const { t } = useI18n()
   const registry = useStore($connectionsRegistry)
+  const activeConnectionId = useStore($activeConnectionId)
   const colors = useStore($profileColors)
   const profiles = useStore($profiles)
   const { connectionId: apiConnectionId } = useStore($apiRequestScope)
@@ -159,10 +232,15 @@ export function useGatewaySessionGroups(sessions: SessionInfo[], enabled: boolea
   const loadError = useStore($sessionsLoadError)
   const failed = useStore($sessionProfilesFailed)
   const includeEmptyProfiles = !narrowed && !showArchived && !loadError
+  const localLabel = t.settings.gateway.webappHostTitle
 
   return useMemo(() => {
     if (!enabled) {
       return undefined
+    }
+
+    if (byGateway) {
+      return buildGatewayOnlySessionGroups(sessions, registry, activeConnectionId, localLabel)
     }
 
     const groups = buildGatewaySessionGroups(sessions, registry, colors)
@@ -187,6 +265,9 @@ export function useGatewaySessionGroups(sessions: SessionInfo[], enabled: boolea
   }, [
     sessions,
     enabled,
+    byGateway,
+    activeConnectionId,
+    localLabel,
     includeEmptyProfiles,
     registry,
     colors,

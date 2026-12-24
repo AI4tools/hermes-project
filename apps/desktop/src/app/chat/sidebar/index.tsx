@@ -30,6 +30,7 @@ import { comboTokens } from '@/lib/keybinds/combo'
 import { sessionMatchesSearch } from '@/lib/session-search'
 import { normalizeSessionSource, sessionSourceLabel } from '@/lib/session-source'
 import { cn } from '@/lib/utils'
+import { $showAllGateways } from '@/store/all-gateways'
 import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { $activeConnectionId } from '@/store/connections'
 import { $cronJobs } from '@/store/cron'
@@ -459,6 +460,9 @@ export function ChatSidebar({
 
   const panesFlipped = useStore($panesFlipped)
   const grouping = useStore($sidebarGrouping)
+  const showAllGateways = useStore($showAllGateways)
+  const connectionsRegistry = useStore($connectionsRegistry)
+  const allGateways = showAllGateways && (connectionsRegistry?.connections.length ?? 0) > 1
   const ordering = useStore($sidebarOrdering)
   const statusFilter = useStore($sidebarStatusFilter)
   const persistedProjectFilter = useStore($sidebarProjectFilter)
@@ -475,7 +479,7 @@ export function ChatSidebar({
   // The active sort key as an id order. The flat list applies it within its
   // dividers; groups apply it to their own lanes.
   const sortOrderIds = useStore($sidebarSessionRankIds)
-  const agentsGrouped = grouping === 'project'
+  const agentsGrouped = grouping === 'project' && !allGateways
   const showAllSessions = useStore($sidebarShowAllSessions)
   const pinnedSessionIds = useStore($pinnedSessionIds)
   const unconfirmedPinWrites = useStore($unconfirmedPinWrites)
@@ -498,7 +502,10 @@ export function ChatSidebar({
   const sessionProfilesTruncated = useStore($sessionProfilesTruncated)
   const unreadCount = useStore($unreadFinishedSessionIds).length
   const profiles = useStore($profiles)
-  const profileScope = useStore($profileScope)
+  const storedProfileScope = useStore($profileScope)
+  // All-gateways mode rides the unified all-profiles data path so every
+  // gateway's sessions are fetched and shown, but grouped by gateway instead.
+  const profileScope = allGateways ? ALL_PROFILES : storedProfileScope
   const activeConnectionId = useStore($activeConnectionId)
 
   // Toggle the persisted read-state watermark from a row menu. The row's own
@@ -516,7 +523,7 @@ export function ChatSidebar({
   // Gate ALL-profiles grouping on multiProfile too: if a user drops back to one
   // profile while scope is still ALL (persisted), the rail is hidden and they'd
   // otherwise be stuck in the grouped view with no way out.
-  const showAllProfiles = multiProfile && profileScope === ALL_PROFILES
+  const showAllProfiles = allGateways || (multiProfile && profileScope === ALL_PROFILES)
   const [displayScope, messagingProfile, searchScope] = useSidebarDisplayScope(profileScope)
   const agentOrderIds = useStore($sidebarSessionOrderIds)
   const agentOrderManual = useStore($sidebarSessionOrderManual)
@@ -1366,9 +1373,8 @@ export function ChatSidebar({
 
   // Recents and every messaging platform resolve owner groups the same way
   // ([connectionId, profile]), so a platform's groups line up with recents.
-  const ownerGrouped = profileScope === ALL_PROFILES && grouping === 'profile'
-  const profileGroups = useGatewaySessionGroups(agentSessions, ownerGrouped, filtersNarrow)
-  const connectionsRegistry = useStore($connectionsRegistry)
+  const ownerGrouped = allGateways || (profileScope === ALL_PROFILES && grouping === 'profile')
+  const profileGroups = useGatewaySessionGroups(agentSessions, ownerGrouped, filtersNarrow, allGateways)
   const profileColors = useStore($profileColors)
 
   // The flat Sessions list always shows ALL recent sessions; Projects is a

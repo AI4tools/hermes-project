@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { SidebarProvider } from '@/components/ui/sidebar'
+import { $showAllGateways } from '@/store/all-gateways'
 import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { setSidebarGrouping } from '@/store/layout'
 import { $profiles } from '@/store/profile'
@@ -40,10 +41,12 @@ const mount = () =>
   )
 
 afterEach(cleanup)
+afterEach(() => $showAllGateways.set(true))
 
 // The primary's bare pool ([null, p]) and rows naming the primary ([primary, p]) are one gateway:
 // every primary profile sits once inside the primary's section, never as a headerless root.
 it('files bare primary rows and empty primary profiles in the primary section, one group per profile', () => {
+  $showAllGateways.set(false)
   mount()
   act(() => {
     $connectionsRegistry.set({

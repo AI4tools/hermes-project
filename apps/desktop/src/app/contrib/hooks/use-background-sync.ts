@@ -23,7 +23,10 @@ import {
 import { createClientSessionState } from '@/lib/chat-runtime'
 import { sessionListFingerprint, sessionMessagesSignature } from '@/lib/session-signatures'
 import { latestSessionTodos, latestSessionTodoSnapshot } from '@/lib/todos'
-import { pendingSessionReplay } from '@/store/gateway'
+import { $showAllGateways } from '@/store/all-gateways'
+import { $connectionsRegistry } from '@/store/connection-registry-state'
+import { $fleetRoster } from '@/store/fleet-roster'
+import { pendingSessionReplay, requestGatewayForAgent } from '@/store/gateway'
 import { sharedPrimaryRoute } from '@/store/gateway-shared-route'
 import { $sidebarShowArchived } from '@/store/layout'
 import { $changeEventsAvailable, $cronChangeTick, $projectsChangeTick, $sessionsChangeTick } from '@/store/live-sync'
@@ -813,7 +816,8 @@ export function rehydrateLiveSessionStatuses(
   response: LiveSessionStatusResponse,
   nowMs = Date.now(),
   profileKey = 'default',
-  stateAtRequest = $sessionStates.get()
+  stateAtRequest = $sessionStates.get(),
+  confirmReconnect = true
 ): void {
   const seen = new Set<string>()
   const workingStoredIds = new Set<string>()
@@ -942,8 +946,13 @@ export function rehydrateLiveSessionStatuses(
   // Completions the reconnect reconcile downgraded blind: this snapshot is the
   // terminal fact it lacked. Every parked session not reported working is
   // over, whether or not an earlier poll ever saw its runtime (a turn that
-  // started just before the drop was never polled).
-  confirmReconnectSettlesExcept(workingStoredIds)
+  // started just before the drop was never polled). Only the active gateway's
+  // snapshot owns that verdict: a secondary gateway's snapshot must not
+  // confirm the primary's parked completions, so multi-gateway calls pass
+  // `false`.
+  if (confirmReconnect) {
+    confirmReconnectSettlesExcept(workingStoredIds)
+  }
 }
 
 /** Params for the live-status poll. With a session open the session RPC
@@ -983,6 +992,20 @@ async function liveStatusParams(activeGatewayProfile: string): Promise<Record<st
  *  only reap runtimes that no longer exist. */
 export function resetLiveRuntimeTracking(): void {
   liveRuntimeIdsByProfile.clear()
+}
+
+/** Profiles to poll for one non-active gateway's live snapshot: the union
+ *  roster's agents on that connection when known, else the default profile. */
+function liveStatusProfilesForConnection(connectionId: string): string[] {
+  const profiles = new Set<string>()
+
+  for (const agent of $fleetRoster.get()?.agents ?? []) {
+    if (agent.connectionId === connectionId && agent.profile) {
+      profiles.add(agent.profile)
+    }
+  }
+
+  return profiles.size > 0 ? [...profiles] : ['default']
 }
 
 interface BackgroundSyncParams {
@@ -1078,6 +1101,10 @@ export function useBackgroundSync({
   useLiveWorkRoster()
   const changeEventsAvailable = useStore($changeEventsAvailable)
   const cronChangeTick = useStore($cronChangeTick)
+  const showAllGateways = useStore($showAllGateways)
+  const connectionsRegistry = useStore($connectionsRegistry)
+  const registryConnectionKey = connectionsRegistry?.connections.map(connection => connection.id).join('|') ?? ''
+  const allGatewaysActive = showAllGateways && (connectionsRegistry?.connections.length ?? 0) > 1
   const activeTranscriptRefreshPendingRef = useRef<string | null>(null)
   const activeTranscriptReadRef = useRef<{ sessionKey: string; preservePending: boolean } | null>(null)
   // Tile reconcile state (#93942 slice 1): shared sequence guard + per-tile
@@ -1356,6 +1383,52 @@ export function useBackgroundSync({
     let inFlight = false
     let refreshPending = false
 
+    const refreshOtherGatewayLiveStatuses = async (stateAtRequest: ReturnType<typeof $sessionStates.get>) => {
+      if (!allGatewaysActive) {
+        return
+      }
+
+      const activeConnection = activeConnectionId ?? 'local'
+      const otherConnections = ($connectionsRegistry.get()?.connections ?? []).filter(
+        connection => connection.id !== activeConnection
+      )
+
+      await Promise.all(
+        otherConnections.map(async connection => {
+          const profiles = liveStatusProfilesForConnection(connection.id)
+
+          await Promise.all(
+            profiles.map(async profile => {
+              try {
+                const response = await requestGatewayForAgent<LiveSessionStatusResponse>(
+                  connection.id,
+                  profile,
+                  'session.active_list',
+                  {}
+                )
+
+                if (!cancelled) {
+                  // Composite key keeps this gateway's live-runtime bookkeeping
+                  // apart from the active profile's; only the active snapshot
+                  // confirms parked reconnect settlements.
+                  rehydrateLiveSessionStatuses(
+                    response,
+                    Date.now(),
+                    `${connection.id}:${profile}`,
+                    stateAtRequest,
+                    false
+                  )
+                }
+              } catch {
+                // An unreachable/on-demand secondary gateway must not disturb
+                // the active gateway's snapshot or its reconnect-confirm fallback.
+              }
+            })
+          )
+        })
+      )
+    }
+
     const refreshLiveStatuses = async () => {
       if (cancelled) {
         return
@@ -1370,24 +1443,30 @@ export function useBackgroundSync({
       inFlight = true
       const stateAtRequest = $sessionStates.get()
 
-      try {
-        const response = await requestGateway<LiveSessionStatusResponse>(
-          'session.active_list',
-          await liveStatusParams(activeGatewayProfile)
-        )
+      const refreshActiveGateway = async () => {
+        try {
+          const response = await requestGateway<LiveSessionStatusResponse>(
+            'session.active_list',
+            await liveStatusParams(activeGatewayProfile)
+          )
 
-        if (!cancelled) {
-          rehydrateLiveSessionStatuses(response, Date.now(), activeGatewayProfile, stateAtRequest)
+          if (!cancelled) {
+            rehydrateLiveSessionStatuses(response, Date.now(), activeGatewayProfile, stateAtRequest)
+          }
+        } catch {
+          // Older gateways may not expose session.active_list. Live stream events
+          // still work as before; leave the current sidebar state untouched —
+          // except completions the reconnect reconcile parked awaiting this
+          // snapshot: with no snapshot to confirm them they light now (the
+          // pre-#113029 behaviour) rather than never.
+          if (!cancelled) {
+            confirmReconnectSettlesExcept(new Set())
+          }
         }
-      } catch {
-        // Older gateways may not expose session.active_list. Live stream events
-        // still work as before; leave the current sidebar state untouched —
-        // except completions the reconnect reconcile parked awaiting this
-        // snapshot: with no snapshot to confirm them they light now (the
-        // pre-#113029 behaviour) rather than never.
-        if (!cancelled) {
-          confirmReconnectSettlesExcept(new Set())
-        }
+      }
+
+      try {
+        await Promise.allSettled([refreshActiveGateway(), refreshOtherGatewayLiveStatuses(stateAtRequest)])
       } finally {
         inFlight = false
 
@@ -1414,7 +1493,15 @@ export function useBackgroundSync({
     }
     // Keep the in-flight guard alive across change ticks; a slow response must
     // not create a new request (and invalidate the old result) on every tick.
-  }, [activeConnectionId, activeGatewayProfile, changeEventsAvailable, gatewayState, requestGateway])
+  }, [
+    activeConnectionId,
+    activeGatewayProfile,
+    allGatewaysActive,
+    changeEventsAvailable,
+    gatewayState,
+    registryConnectionKey,
+    requestGateway
+  ])
 
   // sessions.changed also means the *stored* list may have new rows (a cron
   // run's session, an inbound messaging turn creating a thread). The full list

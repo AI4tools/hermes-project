@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it } from 'vitest'
 
 import { setApiRequestConnection } from '@/api/client'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import type { HermesConnection } from '@/global'
+import { $showAllGateways } from '@/store/all-gateways'
 import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { setPrimaryGatewayConnection } from '@/store/gateway'
 import { $sidebarRowMeta, setSidebarGrouping } from '@/store/layout'
@@ -41,8 +42,14 @@ const mount = () =>
     </MemoryRouter>
   )
 
+beforeEach(() => {
+  // These cover the profile-grouped view; all-gateways mode is covered separately.
+  $showAllGateways.set(false)
+})
+
 afterEach(() => {
   cleanup()
+  $showAllGateways.set(true)
   delete window.document.documentElement.dataset.hermesDesktopHost
   $connection.set(null)
   setPrimaryGatewayConnection(null)

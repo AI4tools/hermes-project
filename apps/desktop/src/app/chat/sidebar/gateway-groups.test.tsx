@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { SidebarProvider } from '@/components/ui/sidebar'
+import { $showAllGateways } from '@/store/all-gateways'
 import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { $sidebarRowMeta, setSidebarGrouping } from '@/store/layout'
 import { $newChatRoute, $profiles } from '@/store/profile'
@@ -40,8 +41,11 @@ const mount = () =>
   )
 
 afterEach(cleanup)
+afterEach(() => $showAllGateways.set(true))
 
 it('keeps equal profile names on separate gateways and routes section creation and row navigation to their owner', () => {
+  // This exercises the profile-grouped view; the all-gateways default is covered separately.
+  $showAllGateways.set(false)
   mount()
   act(() => {
     $connectionsRegistry.set({
@@ -119,4 +123,32 @@ it('keeps equal profile names on separate gateways and routes section creation a
   expect(screen.getByText('Work session')).toBeTruthy()
   expect(screen.queryByText('remote-1 session')).toBeNull()
   expect(screen.getByText('local session')).toBeTruthy()
+})
+
+it('creates a session for a gateway from its plus button', () => {
+  mount()
+  act(() => {
+    $connectionsRegistry.set({
+      version: 2,
+      primary: 'local',
+      secureTokenStorage: true,
+      connections: [
+        { id: 'local', kind: 'local', label: 'This computer', tokenSet: false, tokenPreview: null },
+        { id: 'cloud-1', kind: 'cloud', label: 'Cloud workspace', tokenSet: false, tokenPreview: null }
+      ]
+    })
+    $sessions.set([
+      makeSessionInfo({
+        id: 'cloud-session',
+        connection_id: 'cloud-1',
+        profile: 'default',
+        title: 'Cloud session',
+        last_active: Date.now() / 1000
+      })
+    ])
+  })
+
+  fireEvent.click(screen.getByRole('button', { name: 'New session in Cloud workspace' }))
+
+  expect($newChatRoute.get()).toMatchObject({ connectionId: 'cloud-1', profile: 'default' })
 })

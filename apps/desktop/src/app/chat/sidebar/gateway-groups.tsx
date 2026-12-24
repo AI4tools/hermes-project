@@ -55,6 +55,9 @@ interface GatewayProfileGroupsProps {
   // Inside another section (a messaging platform) that owns paging and has no
   // business starting desktop sessions: flat owner groups, headers only.
   embedded?: boolean
+  // All-gateways mode: the groups are already one per gateway (`mode: 'gateway'`).
+  // Render them directly — no gateway/profile nesting.
+  gatewayOnly?: boolean
 }
 
 export function GatewayProfileGroups({
@@ -63,11 +66,43 @@ export function GatewayProfileGroups({
   sensors,
   onNewSessionSplit,
   nested = false,
-  embedded = false
+  embedded = false,
+  gatewayOnly = false
 }: GatewayProfileGroupsProps) {
   const { t } = useI18n()
   const registry = useStore($connectionsRegistry)
   const order = useStore($gatewayGroupOrder)
+
+  const sortByPreference = (sections: SidebarSessionGroup[]) =>
+    [...sections].sort((a, b) => {
+      const left = order.indexOf(a.id)
+      const right = order.indexOf(b.id)
+
+      return (left < 0 ? Infinity : left) - (right < 0 ? Infinity : right) || 0
+    })
+
+  if (gatewayOnly) {
+    const ordered = sortByPreference(groups)
+    const ids = ordered.map(group => group.id)
+
+    return (
+      <ReorderableList ids={ids} onReorder={reorderGatewayGroups} sensors={sensors}>
+        {ordered.map((group, index) => (
+          <GatewayProfileGroup
+            embedded={embedded}
+            first={index === 0}
+            group={group}
+            key={group.id}
+            last={index === ordered.length - 1}
+            onMove={direction => reorderGatewayGroups(arrayMove(ids, index, index + direction))}
+            onNewSessionSplit={onNewSessionSplit}
+            renderRows={renderRows}
+          />
+        ))}
+      </ReorderableList>
+    )
+  }
+
   const gatewayProfiles = new Map<string, SidebarSessionGroup[]>()
   const sections: SidebarSessionGroup[] = []
 
@@ -101,13 +136,7 @@ export function GatewayProfileGroups({
     }
   }
 
-  const ordered = [...sections].sort((a, b) => {
-    const left = order.indexOf(a.id)
-    const right = order.indexOf(b.id)
-
-    return (left < 0 ? Infinity : left) - (right < 0 ? Infinity : right) || 0
-  })
-
+  const ordered = sortByPreference(sections)
   const ids = ordered.map(group => group.id)
 
   return (
@@ -198,7 +227,7 @@ function GatewayProfileGroup({
   const rankIds = useStore($sidebarSessionRankIds)
 
   const usage = useStoreSelector($sessionProfilesUsage, all =>
-    showsProfileTotals(group.connectionId, embedded) ? all[group.profile!] : undefined
+    group.profile && showsProfileTotals(group.connectionId, embedded) ? all[group.profile] : undefined
   )
 
   const [renaming, setRenaming] = useState(false)
@@ -209,19 +238,28 @@ function GatewayProfileGroup({
   const open = !collapsed.includes(group.id)
   const sessions = rankSessions(group.sessions, rankIds)
   const hiddenCount = embedded ? 0 : Math.max(0, sessions.length - visibleCount)
-  const route = group.connectionId ? { connectionId: group.connectionId, profile: group.profile! } : undefined
+
+  // A gateway-only group spans every profile on that gateway, so a new chat
+  // there starts on its default profile; profile groups keep their own name.
+  const createProfile = group.profile || (group.mode === 'gateway' ? 'default' : '')
+  const canCreate = Boolean(createProfile)
+
+  const route =
+    group.connectionId && createProfile ? { connectionId: group.connectionId, profile: createProfile } : undefined
 
   const startSession = () => {
+    if (!createProfile) {
+      return
+    }
+
     if (!open) {
       toggleGatewayGroup(group.id)
     }
 
-    const profile = group.profile!
-
     if (group.connectionId) {
-      newSessionInAgent({ connectionId: group.connectionId, profile })
+      newSessionInAgent({ connectionId: group.connectionId, profile: createProfile })
     } else {
-      newSessionInProfile(profile)
+      newSessionInProfile(createProfile)
     }
   }
 
@@ -242,7 +280,7 @@ function GatewayProfileGroup({
         // below); the full handle stays on the grabber (see useSortableBindings).
         actions={
           <div className="flex items-center">
-            {group.profile && !embedded && (
+            {canCreate && !embedded && (
               <WorkspaceAddButton
                 label={s.newSessionIn(label)}
                 onClick={startSession}
@@ -258,12 +296,12 @@ function GatewayProfileGroup({
                             onNewSessionSplit(placement.dir, {
                               anchor: placement.anchor,
                               before: placement.before,
-                              profile: group.profile,
+                              profile: createProfile,
                               route
                             })
                           },
                           event,
-                          { label: s.newSessionIn(label), profile: group.profile, route }
+                          { label: s.newSessionIn(label), profile: createProfile, route }
                         )
                     : undefined
                 }

@@ -3,7 +3,9 @@ import type { HermesSkin } from '@hermes/shared/skin'
 
 import { invalidateContextBreakdown } from '@/app/shell/hooks/use-context-breakdown'
 import { eventSourceMatchesOwner, gatewayEventSource } from '@/lib/replay-gap-owner'
+import { $showAllGateways } from '@/store/all-gateways'
 import { clearClarifyRequest } from '@/store/clarify'
+import { $connectionsRegistry } from '@/store/connection-registry-state'
 import {
   noteGatewayReady,
   notifyCronChanged,
@@ -44,6 +46,26 @@ function onGatewayReady(ready: GatewayEvent<'gateway.ready'>['payload'], activeS
 export function handleLifecycleEvent(ctx: GatewayEventContext): boolean {
   const { deps, event, payload, fromActiveSource } = ctx
 
+  // Another registered gateway whose change broadcasts this window also
+  // applies. Only while the multi-gateway view is on, with more than one
+  // registered connection, and only for a source the registry actually knows:
+  // untagged or unknown ids stay behind the active-source gate.
+  const isWatchedOtherGateway = (): boolean => {
+    if (!$showAllGateways.get()) {
+      return false
+    }
+
+    const registry = $connectionsRegistry.get()
+
+    if (!registry || registry.connections.length <= 1) {
+      return false
+    }
+
+    const connectionId = event.connectionId?.trim()
+
+    return Boolean(connectionId) && registry.connections.some(connection => connection.id === connectionId)
+  }
+
   if (event.type === 'gateway.ready') {
     onGatewayReady((event as GatewayEvent<'gateway.ready'>).payload, fromActiveSource())
 
@@ -74,10 +96,21 @@ export function handleLifecycleEvent(ctx: GatewayEventContext): boolean {
     return true
   }
 
+  if (event.type === 'sessions.changed') {
+    // A kept secondary gateway watches its own home; its on-disk session
+    // changes still move the multi-gateway session list and live statuses
+    // while the all-gateways view is on. Other change broadcasts below stay
+    // active-source-only (a secondary must not repaint the active pet/skin/etc.).
+    if (fromActiveSource() || isWatchedOtherGateway()) {
+      notifySessionsChanged()
+    }
+
+    return true
+  }
+
   if (
     event.type === 'pet.changed' ||
     event.type === 'cron.changed' ||
-    event.type === 'sessions.changed' ||
     event.type === 'projects.changed' ||
     event.type === 'platforms.changed' ||
     event.type === 'pairing.changed'
@@ -96,10 +129,8 @@ export function handleLifecycleEvent(ctx: GatewayEventContext): boolean {
         notifyProjectsChanged()
       } else if (event.type === 'platforms.changed') {
         notifyPlatformsChanged()
-      } else if (event.type === 'pairing.changed') {
-        notifyPairingChanged()
       } else {
-        notifySessionsChanged()
+        notifyPairingChanged()
       }
     }
 

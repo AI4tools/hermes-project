@@ -21,6 +21,8 @@ import {
 import { useI18n } from '@/i18n'
 import { desktopGit } from '@/lib/desktop-git'
 import { cn } from '@/lib/utils'
+import { $showAllGateways, toggleShowAllGateways } from '@/store/all-gateways'
+import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { $showsAdvancedChrome } from '@/store/interface-mode'
 import {
   $sidebarCardRows,
@@ -172,6 +174,10 @@ export function SidebarFilterMenu({ className }: { className?: string }) {
   const showAllProfiles = useStore($showAllProfiles)
   const profileNames = useStore($profiles).map(profile => normalizeProfileKey(profile.name))
   const narrowsByProfile = showAllProfiles && profileNames.length > 1
+  const connectionsRegistry = useStore($connectionsRegistry)
+  const showAllGateways = useStore($showAllGateways)
+  const multipleGateways = (connectionsRegistry?.connections.length ?? 0) > 1
+  const allGateways = showAllGateways && multipleGateways
   const prFilter = useStore($sidebarPrFilter)
   const showArchived = useStore($sidebarShowArchived)
   const filtersActive = useStore($sidebarFiltersActive)
@@ -416,12 +422,22 @@ export function SidebarFilterMenu({ className }: { className?: string }) {
             </DropdownMenuSub>
           )}
 
+          {multipleGateways && (
+            <OptionCheckbox
+              checked={showAllGateways}
+              onCheck={toggleShowAllGateways}
+              option={{ id: 'all-gateways', label: t.profiles.allGateways }}
+            />
+          )}
+
           {/* Off by default: one profile's sessions are what the rail selected.
               Nothing to widen to until a second profile exists — but stay
               visible while it's on, or deleting your way back down to one
               profile would strand the sidebar in a mode nothing can leave (the
-              rail hides its switcher at one profile too). */}
-          {(profileNames.length > 1 || showAllProfiles) && (
+              rail hides its switcher at one profile too). All-gateways mode
+              already fans every profile in, so the two toggles would read as
+              duplicates. */}
+          {!allGateways && (profileNames.length > 1 || showAllProfiles) && (
             <OptionCheckbox
               checked={showAllProfiles}
               onCheck={toggleShowAllProfiles}
