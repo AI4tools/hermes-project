@@ -94,9 +94,9 @@ _held_lock = threading.Lock()  # taken after a queue's mutex, never before
 # the normal finalize path, and only force-finalized (terminal ``stalled`` event) if
 # it never returns. Thresholds mirror delegate_tool's sync heartbeat monitor.
 _STALE_CHECK_INTERVAL = 30.0
-_STALE_IDLE_SECONDS = 450.0
+_STALE_IDLE_SECONDS = float(os.environ.get("HERMES_DELEGATION_IDLE_STALL_SECONDS", "240"))
 _STALE_IN_TOOL_SECONDS = 1200.0
-_STALL_GRACE_SECONDS = 120.0
+_STALL_GRACE_SECONDS = float(os.environ.get("HERMES_DELEGATION_STALL_GRACE_SECONDS", "45"))
 
 _monitor_lock = threading.Lock()
 _monitor_thread: Optional[threading.Thread] = None
