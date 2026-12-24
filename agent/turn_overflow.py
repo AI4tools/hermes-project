@@ -35,9 +35,11 @@ logger = logging.getLogger("agent.conversation_loop")
 _RETRY_HINT = "   💡 Try /new to start a fresh conversation, or /compress to retry compression."
 
 # A provider "context exceeded" whose request (incl. the output reservation) is under this share
-# of the known window is not explained by the transcript; the rough estimator is ±30%, so a real
-# overflow (request ≈ window) never lands below half.
-_UNEXPLAINED_REJECTION_FRACTION = 0.5
+# of the known window is not explained by the transcript. The rough estimator undercounts
+# non-ASCII text and image payloads by up to ~2x, so a request genuinely at the window can
+# estimate near half of it; keep this band to a quarter of the window and use the provider's
+# last measured prompt size as a floor below.
+_UNEXPLAINED_REJECTION_FRACTION = 0.25
 
 _MINIMAX_ANTHROPIC_URLS = ("https://api.minimax.io/anthropic", "https://api.minimaxi.com/anthropic")
 
@@ -400,7 +402,11 @@ def _recover_context_length(st: _Recovery, _retry: TurnRetryState, error_msg: st
     # route has no shared slot, so the same rejection means its real window is smaller than the one
     # Hermes assumes, and "wait and /retry" would fail identically forever; compress instead.
     window = agent.context_compressor.context_length
-    request_tokens = st.request_tokens() + max(0, int(getattr(agent, "max_tokens", 0) or 0))
+    base_tokens = st.request_tokens()
+    last_real = int(getattr(agent.context_compressor, "last_real_prompt_tokens", 0) or 0)
+    if last_real > base_tokens and not getattr(agent.context_compressor, "awaiting_real_usage_after_compression", False):
+        base_tokens = last_real
+    request_tokens = base_tokens + max(0, int(getattr(agent, "max_tokens", 0) or 0))
     if (
         is_local_server(agent.base_url, agent.provider)
         and not re.search(r"\d{4,}", error_msg)

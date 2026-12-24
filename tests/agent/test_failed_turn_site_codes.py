@@ -39,7 +39,8 @@ def test_overflow_exhaustion_is_non_retryable_context_overflow_with_slash_comman
 
 
 def _context_rejection(request_tokens: int, window: int = 65_536, error="HTTP 500: Context size has been exceeded.",
-                       base_url: str = "http://127.0.0.1:1234/v1", provider: str = "lmstudio"):
+                       base_url: str = "http://127.0.0.1:1234/v1", provider: str = "lmstudio",
+                       last_real_prompt_tokens: int | None = None):
     """Drive ``_recover_context_length`` with a provider "context exceeded" and a request the rough
     estimator prices at ``request_tokens`` against a ``window``-token model (no output cap)."""
     from unittest.mock import patch
@@ -50,7 +51,10 @@ def _context_rejection(request_tokens: int, window: int = 65_536, error="HTTP 50
     st = _recovery()
     st.compression_attempts = 0
     st.agent.max_tokens = None
-    st.agent.context_compressor = SimpleNamespace(context_length=window)
+    compressor = SimpleNamespace(context_length=window)
+    if last_real_prompt_tokens is not None:
+        compressor.last_real_prompt_tokens = last_real_prompt_tokens
+    st.agent.context_compressor = compressor
     st.agent.provider, st.agent.base_url, st.agent.tools = provider, base_url, None
     st.agent._buffer_vprint = st.agent._buffer_diagnostic_status = lambda *a, **k: None
     compressed = []
@@ -85,6 +89,20 @@ def test_context_rejection_near_the_window_still_compresses():
     verdict, compressed = _context_rejection(60_000)
     assert compressed and verdict.action == "break"
     verdict, compressed = _context_rejection(3_000, error="prompt is too long: 70000 tokens > 65536 maximum")
+    assert compressed and verdict.action == "break"
+
+
+def test_context_rejection_at_half_window_compresses_when_estimator_can_undercount():
+    """A local estimate at half the window is not far below it: non-ASCII and image-heavy
+    sessions can undercount by ~2x, so compress instead of blaming a shared slot."""
+    verdict, compressed = _context_rejection(499_882, window=1_000_000)
+    assert compressed and verdict.action == "break"
+
+
+def test_context_rejection_uses_last_measured_prompt_tokens_as_floor():
+    """The provider's last measured prompt size beats a rough estimate that undercounts it."""
+    verdict, compressed = _context_rejection(150_000, window=1_000_000,
+                                             last_real_prompt_tokens=541_674)
     assert compressed and verdict.action == "break"
 
 
