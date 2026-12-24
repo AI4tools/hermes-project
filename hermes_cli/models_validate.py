@@ -10,7 +10,10 @@ here — keep walking the ladder". The ladder ORDER is behavior (see ``_LADDER``
 
 from __future__ import annotations
 
+import hashlib
 import re
+import threading
+import time
 from dataclasses import dataclass
 from difflib import get_close_matches
 from typing import Any, Callable, Optional
@@ -795,7 +798,85 @@ def validate_requested_model(
     """Validate a ``/model`` value for the active provider → dict with ``accepted`` (switch now),
     ``persist`` (safe to save to config), ``recognized`` (matched a known provider catalog),
     ``message`` (optional warning / guidance). The requested id is never rewritten: what the user
-    selected is what the wire sees."""
+    selected is what the wire sees.
+
+    The verdict is memoized briefly. A switch is a UI click, and re-probing the same endpoint on
+    every click cost seconds — and on an unreachable custom endpoint it produced the same
+    soft-accept every time, so the wait bought nothing."""
+    key = _validation_cache_key(model_name, provider, api_key, base_url, api_mode, headers)
+    if key is not None:
+        hit = _validation_cache_get(key)
+        if hit is not None:
+            return hit
+
+    verdict = _validate_requested_model_uncached(
+        model_name, provider, api_key=api_key, base_url=base_url, api_mode=api_mode, headers=headers)
+    if key is not None:
+        _validation_cache_put(key, verdict)
+    return verdict
+
+
+# How long one endpoint verdict is reused: short enough that a model added or removed upstream is
+# picked up within a session, long enough that a burst of switches does not re-probe.
+_VALIDATION_CACHE_TTL_S = 300.0
+_VALIDATION_CACHE_MAX = 256
+_validation_cache: dict[tuple, tuple[float, dict[str, Any]]] = {}
+_validation_cache_lock = threading.Lock()
+
+
+def _validation_cache_key(
+    model_name: str, provider: Optional[str], api_key: Optional[str], base_url: Optional[str],
+    api_mode: Optional[str], headers: Optional[dict[str, str]],
+) -> Optional[tuple]:
+    """Cache identity of a probe: endpoint + model + a hash of the credential it was probed with
+    (never the key itself). Anything that cannot be normalized just skips the cache."""
+    try:
+        key_hash = hashlib.sha256((api_key or "").encode("utf-8")).hexdigest()[:16]
+        header_items = tuple(sorted((str(k), str(v)) for k, v in (headers or {}).items()))
+        return (
+            (model_name or "").strip().lower(),
+            (provider or "").strip().lower(),
+            (base_url or "").strip().lower(),
+            (api_mode or "").strip().lower(),
+            key_hash,
+            header_items,
+        )
+    except Exception:
+        return None
+
+
+def _validation_cache_get(key: tuple) -> Optional[dict[str, Any]]:
+    now = time.time()
+    with _validation_cache_lock:
+        hit = _validation_cache.get(key)
+        if hit is None:
+            return None
+        stamped, verdict = hit
+        if now - stamped > _VALIDATION_CACHE_TTL_S:
+            _validation_cache.pop(key, None)
+            return None
+        return dict(verdict)
+
+
+def _validation_cache_put(key: tuple, verdict: dict[str, Any]) -> None:
+    now = time.time()
+    with _validation_cache_lock:
+        if len(_validation_cache) >= _VALIDATION_CACHE_MAX:
+            oldest = min(_validation_cache.items(), key=lambda item: item[1][0], default=None)
+            if oldest is not None:
+                _validation_cache.pop(oldest[0], None)
+        _validation_cache[key] = (now, dict(verdict))
+
+
+def _validate_requested_model_uncached(
+    model_name: str,
+    provider: Optional[str],
+    *,
+    api_key: Optional[str] = None,
+    base_url: Optional[str] = None,
+    api_mode: Optional[str] = None,
+    headers: Optional[dict[str, str]] = None,
+) -> dict[str, Any]:
     from hermes_cli import models as _m
 
     requested = (model_name or "").strip()
