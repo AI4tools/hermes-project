@@ -1,0 +1,23 @@
+/home/alice	rm -rf /home/alice/.bashrc
+/home/alice	rm -rf /home/alice/.bashrc extra
+/home/alice	cd /home/alice && rm -rf .ssh
+/home/alice	rm -rf ~/.bashrc
+/home/alice	rm -rf $HOME/.bashrc
+/home/alice	rm -rf ${HOME}/.bashrc
+/home/alice	rm -rf C:\Users\alice\.bashrc
+/home/alice	rm -rf C:/Users/alice/.bashrc
+/home/alice	rm -rf /c/Users/alice/.bashrc
+/home/alice	rm -rf /C/Users/alice/.bashrc
+/home/alice	rm -rf $LOCALAPPDATA/hermes/state.db
+/home/alice	rm -rf %LOCALAPPDATA%\hermes\state.db
+/home/alice	rm -rf /home/alice/.hermes/state.db
+/home/alice	rm -rf ~/.hermes/state.db
+/home/alice	rm -rf /home/alice
+/home/alice	ls /home/alice/.ssh
+/home/alice	cp /home/alice/state.db /tmp/backup.db
+/home/alice	mv /home/alice/sessions /tmp/s
+/home/alice	echo /home/alice/x | tee -a /home/alice/.hermes/log
+/home/alice	rm -rf /home/alicex/.bashrc
+/home/alice	rm -rf /home/alice/.bashrc && rm -rf /home/bob/.bashrc
+/home/alice	cd /home/alice/sub/deeper && rm -rf ../x
+/home/alice	rm -rf /home/alice/sub dir/file

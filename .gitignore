@@ -1,0 +1,14 @@
+# CMake build metadata and intermediates (final binaries are kept on purpose:
+# this repo ships the built probes so results are reproducible without a toolchain).
+build/CMakeFiles/
+build/CMakeCache.txt
+build/cmake_install.cmake
+build/Makefile
+build/*.o
+build/*.obj
+third_party/pcre2-build/CMakeFiles/
+third_party/pcre2-build/CMakeCache.txt
+third_party/pcre2-build/cmake_install.cmake
+third_party/pcre2-build/Makefile
+third_party/pcre2-build/*.o
+third_party/pcre2-build/**/CMakeFiles/
