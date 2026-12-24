@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>本地 HTML 承载架构 — Hermes Desktop</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 18px 20px 24px; background: #020617; color: #e2e8f0;
+         font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; }
+  h1 { font-size: 15px; margin: 0 0 2px; letter-spacing: .3px; }
+  .sub { font-size: 11px; color: #94a3b8; margin-bottom: 14px; }
+  .dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#22d3ee;
+         margin-right:7px; vertical-align: 1px; animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:.35} 50%{opacity:1} }
+  .frame { border:1px solid #1e293b; border-radius:10px; background:#0b1220; padding:8px; }
+  svg { display:block; width:100%; height:auto; }
+  .cards { display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-top:14px; }
+  .card { border:1px solid #1e293b; border-radius:8px; padding:9px 11px; background:#0b1220; }
+  .card h3 { font-size: 11px; margin:0 0 6px; color:#cbd5e1; font-weight:600; }
+  .card ul { margin:0; padding-left:14px; font-size:10px; line-height:1.6; color:#94a3b8; }
+  .c-cyan { border-left:2px solid #22d3ee; }
+  .c-emerald { border-left:2px solid #34d399; }
+  .c-rose { border-left:2px solid #fb7185; }
+  .foot { margin-top:12px; font-size:9px; color:#64748b; }
+</style>
+</head>
+<body>
+  <h1><span class="dot"></span>本地 HTML 承载架构 · file:// iframe</h1>
+  <div class="sub">同一渲染进程，≈0 MiB 额外开销；沙箱隔离，不可触达应用 DOM / Electron API</div>
+
+  <div class="frame">
+  <svg viewBox="0 0 1020 560" role="img" aria-label="本地 HTML 承载架构图">
+    <defs>
+      <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+      </pattern>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/>
+      </marker>
+      <marker id="arrow-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#fb7185"/>
+      </marker>
+    </defs>
+
+    <rect width="1020" height="560" fill="url(#grid)" opacity="0.55"/>
+
+    <!-- ===== layer labels ===== -->
+    <text x="24" y="34" fill="#22d3ee" font-size="10">① 消息来源</text>
+    <text x="24" y="150" fill="#94a3b8" font-size="10">② 解析与校验（主线程）</text>
+    <text x="24" y="252" fill="#34d399" font-size="10">③ 渲染（现有窗口内）</text>
+    <text x="786" y="34" fill="#a78bfa" font-size="10">进程模型对比</text>
+    <text x="786" y="286" fill="#fb7185" font-size="10">安全边界</text>
+
+    <!-- ===== arrows (drawn early) ===== -->
+    <path d="M 160 96 L 160 176" stroke="#64748b" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+    <path d="M 390 96 L 390 176" stroke="#64748b" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+    <path d="M 620 96 L 620 176" stroke="#64748b" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+    <path d="M 390 222 L 390 286" stroke="#64748b" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+    <path d="M 240 356 L 240 410" stroke="#64748b" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+    <path d="M 570 356 L 570 410" stroke="#64748b" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/>
+    <path d="M 706 330 L 776 250" stroke="#fb7185" stroke-width="1.1" stroke-dasharray="4,4" fill="none" marker-end="url(#arrow-rose)"/>
+
+    <!-- ===== ① sources ===== -->
+    <g>
+      <rect x="60" y="46" width="200" height="50" rx="6" fill="#0f172a"/>
+      <rect x="60" y="46" width="200" height="50" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+      <text x="74" y="68" fill="#e2e8f0" font-size="12">```html 代码块</text>
+      <text x="74" y="84" fill="#67e8f9" font-size="9">消息内直接给文档</text>
+    </g>
+    <g>
+      <rect x="290" y="46" width="200" height="50" rx="6" fill="#0f172a"/>
+      <rect x="290" y="46" width="200" height="50" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+      <text x="304" y="68" fill="#e2e8f0" font-size="12">@html:&lt;path&gt;</text>
+      <text x="304" y="84" fill="#67e8f9" font-size="9">本地文件引用</text>
+    </g>
+    <g>
+      <rect x="520" y="46" width="200" height="50" rx="6" fill="#0f172a"/>
+      <rect x="520" y="46" width="200" height="50" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+      <text x="534" y="68" fill="#e2e8f0" font-size="12">工具产出的报告</text>
+      <text x="534" y="84" fill="#67e8f9" font-size="9">看板 / 图表 / 巡检页</text>
+    </g>
+
+    <!-- ===== ② resolve ===== -->
+    <g>
+      <rect x="60" y="176" width="660" height="46" rx="6" fill="#0f172a"/>
+      <rect x="60" y="176" width="660" height="46" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.5"/>
+      <text x="74" y="196" fill="#e2e8f0" font-size="12">resolveLocalHtml(src)</text>
+      <text x="74" y="212" fill="#94a3b8" font-size="9">扩展名白名单 .html / .htm → 规范化反斜杠 → encodeURI → file:// URL；非法输入不进 iframe</text>
+    </g>
+
+    <!-- ===== ③ render ===== -->
+    <g>
+      <rect x="60" y="286" width="660" height="150" rx="8" fill="#0f172a"/>
+      <rect x="60" y="286" width="660" height="150" rx="8" fill="rgba(6,78,59,0.28)" stroke="#34d399" stroke-width="1.5"/>
+      <text x="74" y="308" fill="#e2e8f0" font-size="12">LocalHtmlEmbed（组件，固定 height）</text>
+
+      <rect x="80" y="410" width="320" height="52" rx="6" fill="#0f172a"/>
+      <rect x="80" y="410" width="320" height="52" rx="6" fill="rgba(6,78,59,0.45)" stroke="#34d399" stroke-width="1.3"/>
+      <text x="94" y="430" fill="#e2e8f0" font-size="11">&lt;iframe src="file://…"&gt;</text>
+      <text x="94" y="447" fill="#6ee7b7" font-size="9">sandbox="allow-scripts allow-forms allow-popups"</text>
+
+      <rect x="410" y="410" width="290" height="52" rx="6" fill="#0f172a"/>
+      <rect x="410" y="410" width="290" height="52" rx="6" fill="rgba(136,19,55,0.35)" stroke="#fb7185" stroke-width="1.3"/>
+      <text x="424" y="430" fill="#e2e8f0" font-size="11">失败 / 非法扩展名</text>
+      <text x="424" y="447" fill="#fda4af" font-size="9">退化为提示条，不阻塞消息</text>
+
+      <text x="80" y="336" fill="#94a3b8" font-size="9">渲染位置：消息正文内 / 右栏预览标签；高度固定，避免无界增长</text>
+      <text x="80" y="360" fill="#94a3b8" font-size="9">文档与聊天界面同进程 → 失控脚本计入聊天窗口，故只推荐静态页</text>
+      <text x="80" y="384" fill="#94a3b8" font-size="9">文档来源路径显示在标题条，路径错位可见而非静默失败</text>
+    </g>
+
+    <!-- ===== process model ===== -->
+    <g>
+      <rect x="776" y="46" width="220" height="220" rx="10" fill="#0f172a"/>
+      <rect x="776" y="46" width="220" height="220" rx="10" fill="rgba(76,29,149,0.25)" stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="8,4"/>
+      <text x="792" y="70" fill="#e2e8f0" font-size="11">同进程 iframe（本方案）</text>
+      <text x="792" y="88" fill="#c4b5fd" font-size="9">rss 增量 ≈ 0 MiB</text>
+      <text x="792" y="104" fill="#94a3b8" font-size="9">复用聊天渲染进程</text>
+
+      <line x1="792" y1="118" x2="980" y2="118" stroke="#312e81" stroke-width="1"/>
+
+      <text x="792" y="138" fill="#e2e8f0" font-size="11">WebContentsView</text>
+      <text x="792" y="156" fill="#fca5a5" font-size="9">rss 增量 +60 ~ 210 MiB</text>
+      <text x="792" y="172" fill="#94a3b8" font-size="9">独立渲染进程 / 更好隔离</text>
+
+      <line x1="792" y1="186" x2="980" y2="186" stroke="#312e81" stroke-width="1"/>
+
+      <text x="792" y="206" fill="#e2e8f0" font-size="11">Electron &lt;webview&gt;</text>
+      <text x="792" y="224" fill="#fca5a5" font-size="9">+60 ~ 210 MiB · 已弃用</text>
+      <text x="792" y="240" fill="#94a3b8" font-size="9">不建议新写</text>
+    </g>
+
+    <!-- ===== security ===== -->
+    <g>
+      <rect x="776" y="296" width="220" height="164" rx="10" fill="#0f172a"/>
+      <rect x="776" y="296" width="220" height="164" rx="10" fill="rgba(136,19,55,0.28)" stroke="#fb7185" stroke-width="1.5"/>
+      <text x="792" y="320" fill="#e2e8f0" font-size="11">沙箱规则（不可放宽）</text>
+      <text x="792" y="342" fill="#fda4af" font-size="9">✕ 不给 allow-same-origin</text>
+      <text x="792" y="362" fill="#94a3b8" font-size="9">给了它 + allow-scripts =</text>
+      <text x="792" y="378" fill="#94a3b8" font-size="9">沙箱失效，可读父页面</text>
+      <text x="792" y="402" fill="#fda4af" font-size="9">✕ 无 preload / Node</text>
+      <text x="792" y="422" fill="#fda4af" font-size="9">✕ 非 .html 一律拒绝</text>
+      <text x="792" y="444" fill="#94a3b8" font-size="9">✓ 固定高度 + 路径可见</text>
+    </g>
+
+    <!-- ===== legend ===== -->
+    <line x1="24" y1="500" x2="996" y2="500" stroke="#1e293b" stroke-width="1"/>
+    <rect x="24" y="514" width="14" height="10" rx="3" fill="rgba(8,51,68,0.4)" stroke="#22d3ee"/>
+    <text x="46" y="523" fill="#94a3b8" font-size="9">消息来源</text>
+    <rect x="130" y="514" width="14" height="10" rx="3" fill="rgba(30,41,59,0.5)" stroke="#94a3b8"/>
+    <text x="152" y="523" fill="#94a3b8" font-size="9">校验</text>
+    <rect x="200" y="514" width="14" height="10" rx="3" fill="rgba(6,78,59,0.28)" stroke="#34d399"/>
+    <text x="222" y="523" fill="#94a3b8" font-size="9">渲染</text>
+    <rect x="270" y="514" width="14" height="10" rx="3" fill="rgba(76,29,149,0.25)" stroke="#a78bfa" stroke-dasharray="4,3"/>
+    <text x="292" y="523" fill="#94a3b8" font-size="9">进程模型</text>
+    <rect x="376" y="514" width="14" height="10" rx="3" fill="rgba(136,19,55,0.28)" stroke="#fb7185"/>
+    <text x="398" y="523" fill="#94a3b8" font-size="9">安全边界</text>
+    <text x="996" y="523" fill="#475569" font-size="9" text-anchor="end">Hermes Desktop · Electron · apps/desktop</text>
+  </svg>
+  </div>
+
+  <div class="cards">
+    <div class="card c-cyan">
+      <h3>为什么不用 WebContentsView</h3>
+      <ul>
+        <li>独立渲染进程，+60~210 MiB</li>
+        <li>你现在每个窗口地板 210 MiB</li>
+        <li>本方案复用同一进程，≈0</li>
+      </ul>
+    </div>
+    <div class="card c-emerald">
+      <h3>能力边界</h3>
+      <ul>
+        <li>完整 HTML / CSS / JS / canvas</li>
+        <li>可跑图表库、看板、生成报告</li>
+        <li>不能访问应用状态与文件系统</li>
+      </ul>
+    </div>
+    <div class="card c-rose">
+      <h3>三条硬规则</h3>
+      <ul>
+        <li>allow-scripts 不配 same-origin</li>
+        <li>只接 .html / .htm</li>
+        <li>高度固定，禁长动画</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="foot">实现：apps/desktop/src/components/assistant-ui/embeds/local-html-embed.tsx（iframe + sandbox，固定高度，非法扩展名降级为提示条）</div>
+</body>
+</html>
