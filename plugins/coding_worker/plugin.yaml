@@ -1,0 +1,7 @@
+name: coding_worker
+version: 0.1.0
+description: "Delegate a self-contained coding task to local OpenCode (shared HTTP service preferred, opencode run CLI fallback) with git worktree isolation, live progress, and a structured result for Hermes to verify."
+author: "Hermes Agent"
+kind: standalone
+provides_tools:
+  - coding_worker
