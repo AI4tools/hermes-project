@@ -24,6 +24,8 @@ import {
 } from 'react'
 import { defaultRemarkPlugins } from 'streamdown'
 
+import { LOCAL_CONNECTION_ID } from '@hermes/shared'
+
 import { useSessionView } from '@/app/chat/session-view'
 import { ExpandableBlock } from '@/components/chat/expandable-block'
 import { PreviewAttachment } from '@/components/chat/preview-attachment'
@@ -32,12 +34,13 @@ import { TranscriptVideo } from '@/components/chat/transcript-video'
 import { ZoomableImage } from '@/components/chat/zoomable-image'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { useContributions } from '@/contrib'
-import { useMediaImage } from '@/hooks/use-media-image'
+import { useMediaImage, useMediaOwner } from '@/hooks/use-media-image'
 import { useMediaPlaybackSrc } from '@/hooks/use-media-playback-src'
 import { detectArtifact } from '@/lib/artifact-detect'
 import { renderMediaTags } from '@/lib/chat-messages/parts'
 import { ExternalLink, normalizeExternalUrl, openExternalLink, PrettyLink } from '@/lib/external-link'
 import { createMemoizedMathPlugin } from '@/lib/katex-memo'
+import { sanitizeLanguageTag } from '@/lib/markdown-code'
 import { parseMarkdownIntoBlocksCached } from '@/lib/markdown-blocks'
 import { preprocessMarkdown } from '@/lib/markdown-preprocess'
 import {
@@ -62,6 +65,7 @@ import { useForcedTextDirection } from '@/store/text-direction'
 import { ArtifactCard } from './artifact-card'
 import { SessionRefLink } from './directive-text'
 import { detectEmbed, extractAlert, MarkdownAlert, RichCodeBlock, UrlEmbed } from './embeds'
+import { HtmlFence } from './embeds/html-fence'
 import { ResizableMarkdownTable, ResizableMarkdownTh } from './markdown-table'
 import { ToolMediaSlot } from './tool-media-slot'
 import { paragraphPlainText, TranscriptDirectiveLeaf, useResolvedParagraph } from './transcript-directive'
@@ -133,16 +137,20 @@ function useOpenMediaFile(path: string) {
   const storedId = useStore(view.$storedId)
   const runtimeId = useStore(view.$runtimeId)
   const sessionId = storedId || runtimeId || ''
+  const owner = useMediaOwner()
   const [openFailed, setOpenFailed] = useState(false)
+  const ownerConnectionId = owner?.connectionId
+  const remote = ownerConnectionId ? ownerConnectionId !== LOCAL_CONNECTION_ID : isRemoteGateway()
 
   const open = () => {
-    if (window.hermesDesktop && isRemoteGateway()) {
+    if (window.hermesDesktop && remote) {
       setOpenFailed(false)
-      void downloadGatewayMediaFile(path, sessionId ? { sessionId } : undefined).catch(() =>
-        setOpenFailed(true)
-      )
+      void downloadGatewayMediaFile(path, {
+        ...(owner?.connectionId ? { owner } : {}),
+        ...(sessionId ? { sessionId } : {})
+      }).catch(() => setOpenFailed(true))
     } else {
-      openExternalLink(mediaExternalUrl(path))
+      openExternalLink(mediaExternalUrl(path, owner))
     }
   }
 
@@ -685,13 +693,29 @@ interface MarkdownCodeBlockProps extends SyntaxHighlighterProps {
   previewOnly?: boolean
 }
 
-// ```mermaid / ```svg fences route to their lazy renderers; substantial
-// html/svg/code fences promote to an artifact card that opens in the right
-// rail; every other language falls back to the Shiki-highlighted code block,
-// which stays plain while streaming and highlights once the stream ends.
+const HTML_LANGUAGES = new Set(['html', 'htm', 'xhtml'])
+
+// ```mermaid / ```svg fences route to their lazy renderers; ```html fences
+// render live inline in the message (still registering substantial documents
+// as artifacts for the rail); substantial svg/code fences promote to an
+// artifact card that opens in the right rail; every other language falls back
+// to the Shiki-highlighted code block, which stays plain while streaming and
+// highlights once the stream ends.
 function MarkdownCodeBlock({ artifacts, previewOnly, ...props }: MarkdownCodeBlockProps) {
   const streaming = useContext(MarkdownStreamingContext)
   const artifact = artifacts ? detectArtifact(props.language, props.code) : null
+  const language = sanitizeLanguageTag(props.language || '')
+
+  if (artifacts && HTML_LANGUAGES.has(language)) {
+    return (
+      <HtmlFence
+        code={props.code}
+        language={language}
+        source={<SyntaxHighlighter {...props} defer={streaming} />}
+        streaming={streaming}
+      />
+    )
+  }
 
   if (artifact) {
     return <ArtifactCard code={props.code} detection={artifact} streaming={streaming} />

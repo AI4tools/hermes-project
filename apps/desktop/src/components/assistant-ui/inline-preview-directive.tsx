@@ -341,10 +341,14 @@ export function InlinePreviewDirective({
     return file ? <PreviewAttachment target={file} /> : null
   }
 
-  return <InlineHtmlFrame file={file} initialHeight={directiveFrameHeight(attrs.height)} streaming={streaming} />
+  return <FileInlineHtmlFrame file={file} initialHeight={directiveFrameHeight(attrs.height)} streaming={streaming} />
 }
 
-function InlineHtmlFrame({
+/** Read pace-holding wrapper for `::preview{file}`: the file is resolved and
+ *  read through the desktop bridge, then handed to `InlineHtmlFrame`. Kept
+ *  separate from the renderer so fenced ```html blocks (inline in the message,
+ *  no file at all) can reuse the exact same sandboxed frame. */
+function FileInlineHtmlFrame({
   file,
   initialHeight,
   streaming
@@ -355,22 +359,8 @@ function InlineHtmlFrame({
   streaming: boolean
 }) {
   const cwd = useStore(useSessionView().$cwd)
-  const themeEpoch = useThemeEpoch()
-  // vars/font/colorScheme come from one collectThemeBridge() call so they can
-  // never disagree with each other, even while this lags a repaint behind
-  // `themeEpoch` (same trade-off use-is-dark.ts makes for the same reason).
-  const [bridge, setBridge] = useState(collectThemeBridge)
-
-  useEffect(() => setBridge(collectThemeBridge()), [themeEpoch])
-
   const [doc, setDoc] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
-  const [measured, setMeasured] = useState<number | null>(null)
-
-  // One token per mount: the message listener only trusts reports from the
-  // document THIS mount injected, so two previews in one transcript (or a
-  // hostile page inventing messages) can't move each other's frames.
-  const token = useMemo(() => Math.random().toString(36).slice(2), [])
 
   // Resolve against THIS session's cwd (the file was written by its agent).
   const resolved = localPreviewTarget(file, cwd || undefined)
@@ -409,6 +399,47 @@ function InlineHtmlFrame({
       alive = false
     }
   }, [path, streaming])
+
+  if (!path || failed) {
+    return <PreviewAttachment target={file} />
+  }
+
+  return <InlineHtmlFrame doc={doc} initialHeight={initialHeight} streaming={streaming} title={file} />
+}
+
+/** Live sandboxed renderer for a complete HTML document string — the shared
+ *  body for `::preview{file}` (after the file has been read) and fenced
+ *  ```html blocks inline in the message. `doc === null` is the pending state:
+ *  a height-matched pulse placeholder, never a broken frame. */
+export function InlineHtmlFrame({
+  doc,
+  title,
+  initialHeight
+}: {
+  /** The page HTML, or null while it is still loading. */
+  doc: string | null
+  /** Accessible title for the iframe. */
+  title: string
+  /** Starting height only; measurement overrides it. */
+  initialHeight: number | null
+  /** Accepted for callers that know the fence is still streaming; the
+   *  pending state is owned by `doc === null`. */
+  streaming?: boolean
+}) {
+  const themeEpoch = useThemeEpoch()
+  // vars/font/colorScheme come from one collectThemeBridge() call so they can
+  // never disagree with each other, even while this lags a repaint behind
+  // `themeEpoch` (same trade-off use-is-dark.ts makes for the same reason).
+  const [bridge, setBridge] = useState(collectThemeBridge)
+
+  useEffect(() => setBridge(collectThemeBridge()), [themeEpoch])
+
+  const [measured, setMeasured] = useState<number | null>(null)
+
+  // One token per mount: the message listener only trusts reports from the
+  // document THIS mount injected, so two previews in one transcript (or a
+  // hostile page inventing messages) can't move each other's frames.
+  const token = useMemo(() => Math.random().toString(36).slice(2), [])
 
   useEffect(() => {
     // Human-speed gate on widget intents. A closure local, not state: it's
@@ -480,10 +511,6 @@ function InlineHtmlFrame({
     return withInlineChrome(doc, token, themePrelude(vars, font, colorScheme))
   }, [vars, font, colorScheme, doc, token])
 
-  if (!path || failed) {
-    return <PreviewAttachment target={file} />
-  }
-
   const height = measured ?? initialHeight ?? DEFAULT_HEIGHT
 
   return (
@@ -501,7 +528,7 @@ function InlineHtmlFrame({
             sandbox="allow-scripts"
             srcDoc={framedDoc}
             style={{ colorScheme }}
-            title={file}
+            title={title}
           />
         </span>
       )}

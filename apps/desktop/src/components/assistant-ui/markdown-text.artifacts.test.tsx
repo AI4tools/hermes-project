@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { artifactsForSession, clearArtifactRegistry } from '@/store/artifacts'
@@ -23,10 +23,10 @@ function fenced(language: string, body: string): string {
   return `Here you go:\n\n\`\`\`${language}\n${body}\n\`\`\`\n`
 }
 
-// End-to-end for the artifact path: a substantial ```html fence in assistant
+// End-to-end for the html fence path: a substantial ```html fence in assistant
 // markdown must come out of preprocessMarkdown -> Streamdown -> SyntaxHighlighter
-// as an artifact card (registered in the store), while small fences keep the
-// plain code-card path.
+// as a live inline frame (still registered as an artifact), while small code
+// fences keep the plain code-card path.
 describe('MarkdownTextContent artifacts', () => {
   beforeEach(() => {
     $activeSessionId.set('session-artifacts')
@@ -43,12 +43,14 @@ describe('MarkdownTextContent artifacts', () => {
     window.localStorage.clear()
   })
 
-  it('renders a substantial html fence as an artifact card and registers it', async () => {
-    render(<MarkdownTextContent isRunning={false} text={fenced('html', HTML_DOC)} />)
+  it('renders a substantial html fence inline as a live frame and registers it', async () => {
+    const { container } = render(<MarkdownTextContent isRunning={false} text={fenced('html', HTML_DOC)} />)
 
-    const card = await screen.findByText('Pomodoro Timer')
+    const title = await screen.findByText('Pomodoro Timer')
 
-    expect(card.closest('button')?.dataset.slot).toBe('aui_artifact-card')
+    expect(title.closest('[data-slot="aui_html_fence"]')).not.toBeNull()
+    expect(container.querySelector('[data-slot="aui_html_fence"] iframe')).not.toBeNull()
+    expect(container.querySelector('[data-slot="aui_artifact-card"]')).toBeNull()
     expect(artifactsForSession('session-artifacts')).toHaveLength(1)
     expect(artifactsForSession('session-artifacts')[0]?.kind).toBe('html')
     // Registration alone must not open the rail (offer, don't hijack).
@@ -65,11 +67,21 @@ describe('MarkdownTextContent artifacts', () => {
     expect(artifactsForSession('session-artifacts')).toHaveLength(0)
   })
 
-  it('does not register while the message is still streaming', async () => {
-    render(<MarkdownTextContent isRunning text={fenced('html', HTML_DOC)} />)
+  it('does not register or mount a frame while the message is still streaming', async () => {
+    const { container } = render(<MarkdownTextContent isRunning text={fenced('html', HTML_DOC)} />)
 
-    await screen.findByText('Pomodoro Timer')
+    const fence = await waitFor(() => {
+      const node = container.querySelector('[data-slot="aui_html_fence"]')
 
+      if (!node) {
+        throw new Error('html fence not mounted yet')
+      }
+
+      return node
+    })
+
+    expect(fence.getAttribute('data-streaming')).toBe('true')
+    expect(container.querySelector('iframe')).toBeNull()
     expect(artifactsForSession('session-artifacts')).toHaveLength(0)
   })
 })
