@@ -119,6 +119,14 @@ def _set_session_title_in_transaction(holder: StoreHolder, conn, session_id: str
 
 
 def _resolve_title_conflict(holder: StoreHolder, conn, session_id: str, title: str) -> Optional[str]:
+    """Duplicate titles are allowed: sessions are addressed by id, the title is a display name.
+
+    Nothing to resolve. Kept as a function so existing callers (renames, create-with-title) do
+    not need to change; the old "one session per title" repair is gone with the unique index."""
+    return None
+
+
+def _resolve_title_conflict_legacy(holder: StoreHolder, conn, session_id: str, title: str) -> Optional[str]:
     """Free ``title`` for ``session_id`` inside the caller's write transaction, or raise
     ValueError when another session legitimately holds it. The one place the uniqueness
     rule lives, shared by renames and the API server's create-with-title. Returns the id
