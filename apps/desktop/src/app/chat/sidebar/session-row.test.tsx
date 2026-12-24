@@ -27,6 +27,7 @@ afterEach(cleanup)
 vi.mock('@/i18n', () => ({
   useI18n: () => ({
     t: {
+      common: { close: 'Close' },
       sidebar: {
         messageCount: (count: number) => `${count} messages`,
         toolCallCount: (count: number) => `${count} tool calls`,
@@ -195,12 +196,15 @@ describe('SidebarSessionRow running arc', () => {
     expect(arc(container)).toBeNull()
   })
 
-  it('paints the arc while the session is running', () => {
+  it('paints the left-edge running indicator while the session is running', () => {
     publishSessionState('rt1', { ...createClientSessionState('s1'), busy: true })
 
     const { container } = renderRow(makeSession({ title: 'Running' }))
+    const indicator = arc(container)
 
-    expect(arc(container)).toBeTruthy()
+    expect(indicator).toBeTruthy()
+    // The left rail replaced the four-sided ring; no top/bottom border travel.
+    expect(indicator?.classList.contains('arc-border')).toBe(false)
   })
 })
 
@@ -303,6 +307,7 @@ describe('SidebarSessionRow keyboard stops', () => {
   it.each([false, true])('keeps timestamp metadata out of keyboard focus (card=%s)', card => {
     $sidebarRowMeta.set(['updated'])
     const { container } = renderRow(makeSession({ title: 'Keyboard session' }), { card })
+    const close = screen.getByRole('button', { name: 'Close' })
     const primary = screen.getByRole('button', { name: 'Keyboard session' })
     const actions = screen.getByRole('button', { name: 'Session actions' })
     const timestamp = container.querySelector('time')!
@@ -315,7 +320,7 @@ describe('SidebarSessionRow keyboard stops', () => {
       element => element.tabIndex >= 0
     )
 
-    expect(stops).toEqual(card ? [actions, primary] : [primary, actions])
+    expect(stops).toEqual(card ? [close, actions, primary] : [primary, close, actions])
     actions.focus()
     expect(globalThis.document.activeElement).toBe(actions)
   })
@@ -337,6 +342,7 @@ describe('SidebarSessionRow keyboard stops', () => {
       makeSession({ git_branch: 'feature', git_repo_root: '/repo', title: 'Feature session' })
     )
 
+    const close = screen.getByRole('button', { name: 'Close' })
     const primary = screen.getByRole('button', { name: 'Feature session' })
     const pullRequest = screen.getByRole('button', { name: 'Open pull request #7' })
     const actions = screen.getByRole('button', { name: 'Session actions' })
@@ -345,7 +351,7 @@ describe('SidebarSessionRow keyboard stops', () => {
       element => element.tabIndex >= 0
     )
 
-    expect(stops).toEqual([primary, pullRequest, actions])
+    expect(stops).toEqual([primary, pullRequest, close, actions])
     pullRequest.focus()
     expect(globalThis.document.activeElement).toBe(pullRequest)
     noop.mockClear()

@@ -34,6 +34,7 @@ vi.mock('@/i18n', () => ({
       sidebar: {
         projects: {
           copyPath: 'Copy path',
+          enter: (label: string) => `Open ${label}`,
           deleteConfirm: 'This cannot be undone.',
           menu: 'Actions',
           menuAddFolder: 'Add folder',
@@ -108,6 +109,17 @@ const openTriggerMenu = (trigger: HTMLElement) => {
 }
 
 describe('ProjectMenu', () => {
+  it('offers an open-project action that invokes onOpen', async () => {
+    const onOpen = vi.fn()
+
+    render(<ProjectMenu isActive={false} onOpen={onOpen} project={project} />)
+
+    openTriggerMenu(screen.getByRole('button', { name: 'Actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Open Test D' }))
+
+    expect(onOpen).toHaveBeenCalledTimes(1)
+  }, 15000)
+
   // When anchorRef is absent, PopoverAnchor wraps the dropdown trigger so the
   // appearance popover positions against the kebab. asChild must still reach
   // the real button (no non-forwarding wrappers inside the chain — #67500).

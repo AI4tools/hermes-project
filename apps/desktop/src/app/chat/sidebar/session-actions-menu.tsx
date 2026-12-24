@@ -172,6 +172,11 @@ interface SessionActions {
   /** Toggle the persisted read-state watermark for this row. */
   onToggleUnread?: () => void
   onBranch?: () => void
+  /** Branch carrier rows: flip the persisted collapse state of the nested
+   *  child rows. Omitted for leaves, so the menu only offers it where it
+   *  does something. */
+  onToggleBranches?: () => void
+  branchCollapsed?: boolean
   onArchive?: () => void
   onDelete?: () => void
   /** Close this surface (a tile tab) — omitted where nothing closes (sidebar
@@ -273,6 +278,8 @@ function useSessionActions({
   onPin,
   onToggleUnread,
   onBranch,
+  onToggleBranches,
+  branchCollapsed = false,
   onArchive,
   onDelete,
   onClose,
@@ -437,6 +444,18 @@ function useSessionActions({
         onBranch?.()
       }
     }),
+    ...(onToggleBranches
+      ? [
+          spec({
+            icon: branchCollapsed ? 'chevron-right' : 'chevron-down',
+            label: branchCollapsed ? r.expandBranches : r.collapseBranches,
+            onSelect: () => {
+              triggerHaptic('selection')
+              onToggleBranches()
+            }
+          })
+        ]
+      : []),
     spec({
       disabled: !sessionId,
       icon: 'cloud-download',

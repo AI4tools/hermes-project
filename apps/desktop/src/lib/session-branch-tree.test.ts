@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { SessionInfo } from '@/types/hermes'
 
@@ -36,7 +36,7 @@ describe('flattenSessionsWithBranches', () => {
     const branchB = fork('branch-b', 'parent', { last_active: 10 })
 
     expect(flattenSessionsWithBranches([parent, branchA, branchB])).toEqual([
-      { session: parent },
+      { branchCollapsed: false, hasBranches: true, session: parent },
       { branchStem: '├─ ', session: branchA },
       { branchStem: '└─ ', session: branchB }
     ])
@@ -47,7 +47,7 @@ describe('flattenSessionsWithBranches', () => {
     const branch = fork('branch', 'root', { last_active: 10 })
 
     expect(flattenSessionsWithBranches([tip, branch])).toEqual([
-      { session: tip },
+      { branchCollapsed: false, hasBranches: true, session: tip },
       { branchStem: '└─ ', session: branch }
     ])
   })
@@ -83,7 +83,7 @@ describe('flattenSessionsWithBranches', () => {
     const branch = session('branch', { last_active: 50, parent_session_id: 'root' })
 
     expect(flattenSessionsWithBranches([root, continuation, branch])).toEqual([
-      { session: continuation },
+      { branchCollapsed: false, hasBranches: true, session: continuation },
       { branchStem: '└─ ', session: branch }
     ])
   })
@@ -94,7 +94,7 @@ describe('flattenSessionsWithBranches', () => {
     const branch = session('branch', { last_active: 70, parent_session_id: 'old-tip' })
 
     expect(flattenSessionsWithBranches([oldTip, tip, branch])).toEqual([
-      { session: tip },
+      { branchCollapsed: false, hasBranches: true, session: tip },
       { branchStem: '└─ ', session: branch }
     ])
   })
@@ -112,7 +112,7 @@ describe('flattenSessionsWithBranches', () => {
     const branch = session('branch', { last_active: 70, parent_session_id: 'tip' })
 
     expect(flattenSessionsWithBranches([oldTip, tip, branch])).toEqual([
-      { session: tip },
+      { branchCollapsed: false, hasBranches: true, session: tip },
       { branchStem: '└─ ', session: branch }
     ])
   })
@@ -186,8 +186,78 @@ describe('flattenSessionsWithBranches', () => {
     const branch = session('branch', { last_active: 10, parent_session_id: 'parent' })
 
     expect(flattenSessionsWithBranches([parent, branch])).toEqual([
-      { session: parent },
+      { branchCollapsed: false, hasBranches: true, session: parent },
       { branchStem: '└─ ', session: branch }
     ])
+  })
+
+  describe('branch collapse', () => {
+    const parent = session('parent', { last_active: 20 })
+    const branchA = fork('branch-a', 'parent', { last_active: 15 })
+    const branchB = fork('branch-b', 'parent', { last_active: 10 })
+
+    it('folds the parent subtree out when the parent is collapsed', () => {
+      expect(
+        flattenSessionsWithBranches([parent, branchA, branchB], {
+          isBranchCollapsed: row => row.id === 'parent'
+        })
+      ).toEqual([{ branchCollapsed: true, hasBranches: true, session: parent }])
+    })
+
+    it('keeps children visible when the parent is expanded', () => {
+      expect(
+        flattenSessionsWithBranches([parent, branchA, branchB], {
+          isBranchCollapsed: () => false
+        })
+      ).toEqual([
+        { branchCollapsed: false, hasBranches: true, session: parent },
+        { branchStem: '├─ ', session: branchA },
+        { branchStem: '└─ ', session: branchB }
+      ])
+    })
+
+    it('collapses a nested subtree without hiding its parent siblings', () => {
+      const child = fork('child', 'parent', { last_active: 30 })
+      const grandchild = fork('grandchild', 'child', { last_active: 40 })
+      const sibling = fork('sibling', 'parent', { last_active: 5 })
+
+      expect(
+        flattenSessionsWithBranches([parent, child, grandchild, sibling], {
+          isBranchCollapsed: row => row.id === 'child'
+        })
+      ).toEqual([
+        { branchCollapsed: false, hasBranches: true, session: parent },
+        { branchCollapsed: true, branchStem: '├─ ', hasBranches: true, session: child },
+        { branchStem: '└─ ', session: sibling }
+      ])
+    })
+
+    it('applies collapse with preserveOrder too', () => {
+      const first = session('first', { last_active: 10 })
+      const child = fork('child', 'first', { last_active: 50 })
+      const second = session('second', { last_active: 90 })
+
+      expect(
+        flattenSessionsWithBranches([first, child, second], {
+          isBranchCollapsed: row => row.id === 'first',
+          preserveOrder: true
+        })
+      ).toEqual([
+        { branchCollapsed: true, hasBranches: true, session: first },
+        { session: second }
+      ])
+    })
+
+    it('leaves rows without children unmarked and never consults collapse for them', () => {
+      const leaf = session('leaf', { last_active: 5 })
+      const ask = vi.fn((row: SessionInfo) => row.id === 'parent')
+
+      expect(flattenSessionsWithBranches([parent, branchA, leaf], { isBranchCollapsed: ask })).toEqual([
+        { branchCollapsed: true, hasBranches: true, session: parent },
+        { session: leaf }
+      ])
+      expect(ask).toHaveBeenCalledTimes(1)
+      expect(ask).toHaveBeenCalledWith(parent)
+    })
   })
 })

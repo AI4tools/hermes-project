@@ -50,7 +50,10 @@ describe('the sidebar as it ships', () => {
   })
 
   it('is what reset puts back — every knob, not just the filters', () => {
-    setSidebarGrouping('project')
+    setSidebarGrouping('status')
+    $showAllProfiles.set(true)
+    setSidebarGrouping('status')
+    $showAllProfiles.set(false)
     setSidebarOrdering('cost')
     toggleSidebarRowMeta('updated')
     toggleSidebarRowMeta('cost')
@@ -58,19 +61,21 @@ describe('the sidebar as it ships', () => {
 
     resetSidebarView()
 
-    expect($sidebarGrouping.get()).toBe('date')
+    expect($sidebarGrouping.get()).toBe('project')
+    expect(window.localStorage.getItem('hermes.desktop.sidebarGrouping')).toBe('date')
+    expect(window.localStorage.getItem('hermes.desktop.sidebarGrouping.allProfiles')).toBe('date')
     expect($sidebarOrdering.get()).toBe('updated')
     expect($sidebarRowMeta.get()).toEqual(['preview', 'updated'])
     expect($sidebarViewCustomized.get()).toBe(false)
   })
 
-  it('ships by date in the all-profiles scope too, and resets back to it', () => {
+  it('ships in the project grouping in the all-profiles scope too, and resets back to it', () => {
     $showAllProfiles.set(true)
     setSidebarGrouping('profile')
 
     resetSidebarView()
 
-    expect($sidebarGrouping.get()).toBe('date')
+    expect($sidebarGrouping.get()).toBe('project')
     expect($sidebarViewCustomized.get()).toBe(false)
   })
 
@@ -82,7 +87,10 @@ describe('the sidebar as it ships', () => {
     resetSidebarView()
     $showAllProfiles.set(false)
 
-    expect($sidebarGrouping.get()).toBe('date')
+    expect($sidebarGrouping.get()).toBe('project')
+
+    $showAllProfiles.set(true)
+    expect($sidebarGrouping.get()).toBe('project')
   })
 
   it('turns all-profiles on when the user groups by profile, since that is the ask', () => {

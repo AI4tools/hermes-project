@@ -11,7 +11,7 @@ import type { SidebarProjectTree } from './workspace-groups'
 
 afterEach(cleanup)
 
-const workspaceOpen = vi.hoisted(() => ({ value: false }))
+const workspaceOpen = vi.hoisted(() => ({ toggle: vi.fn(), value: false }))
 
 const projectsStore = vi.hoisted(() => ({
   fetchProjectSessions:
@@ -47,7 +47,7 @@ vi.mock('@/store/projects', async importOriginal => ({
 vi.mock('./model', async () => ({
   ...(await vi.importActual<typeof Model>('./model')),
   latestProjectSessions: () => [],
-  useWorkspaceNodeOpen: () => [workspaceOpen.value, vi.fn()]
+  useWorkspaceNodeOpen: () => [workspaceOpen.value, workspaceOpen.toggle]
 }))
 
 // ProjectMenu (the kebab) has its own dedicated test file — stub it here so
@@ -66,6 +66,7 @@ const session = (id: string, updated: number): SessionInfo => ({ id, updated_at:
 describe('ProjectOverviewRow', () => {
   afterEach(() => {
     workspaceOpen.value = false
+    workspaceOpen.toggle.mockReset()
     projectsStore.fetchProjectSessions.mockReset()
     projectsStore.projectProfile.mockReset().mockReturnValue('default')
   })
@@ -74,6 +75,46 @@ describe('ProjectOverviewRow', () => {
     render(<ProjectOverviewRow project={project} />)
 
     expect(screen.queryByRole('button', { name: 'Show Test D sessions' })).toBeNull()
+  })
+
+  it('toggles a project with preview rows from its label and does not drill in', () => {
+    const onEnter = vi.fn()
+
+    render(
+      <ProjectOverviewRow
+        onEnter={onEnter}
+        previewSessions={[session('s1', 1)]}
+        project={{ ...project, sessionCount: 1 } as SidebarProjectTree}
+        renderRows={items => <div>{items.length}</div>}
+      />
+    )
+
+    const label = screen.getByRole('button', { name: 'Test D' })
+
+    expect(label.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(label)
+
+    expect(workspaceOpen.toggle).toHaveBeenCalledTimes(1)
+    expect(onEnter).not.toHaveBeenCalled()
+  })
+
+  it('keeps the drill-in fallback when the project has no preview rows', () => {
+    const onEnter = vi.fn()
+
+    render(<ProjectOverviewRow onEnter={onEnter} project={project} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enter Test D' }))
+
+    expect(onEnter).toHaveBeenCalledWith('p1')
+    expect(workspaceOpen.toggle).not.toHaveBeenCalled()
+  })
+
+  it('renders a letter badge for a project without a custom icon', () => {
+    render(<ProjectOverviewRow project={project} />)
+
+    const badge = screen.getByText('T')
+
+    expect(badge.getAttribute('aria-hidden')).toBe('true')
   })
 
   // Group by → Projects previews only the 3 most-recent sessions per project;

@@ -248,17 +248,31 @@ export const $sidebarMessagingOpenIds = persistentAtom(
   [] as string[],
   Codecs.stringArray
 )
+// The sidebar as it ships. Declared once so the atoms below, "Reset to
+// defaults" and the "has this view been customized?" check can't drift apart —
+// they used to inline the same literals in three places.
+const SIDEBAR_DEFAULT_GROUPING: SidebarGrouping = 'project'
+// Project grouping is carried by the per-scope `*AgentsGrouped` flags rather
+// than the fallback grouping codecs below (which only accept date/profile/status).
+const SIDEBAR_DEFAULT_AGENTS_GROUPED = SIDEBAR_DEFAULT_GROUPING === 'project'
+const SIDEBAR_DEFAULT_FALLBACK_GROUPING: SidebarGrouping =
+  SIDEBAR_DEFAULT_GROUPING === 'project' ? 'date' : SIDEBAR_DEFAULT_GROUPING
+
 // The Project-grouping flag, per scope like the grouping atoms below it: one
 // global bool here meant picking Project inside a workspace also flipped the
 // all-profiles view into the project tree (and leaving it there wiped the
 // workspace's choice) — the "sidebar forgets my grouping every time I switch
 // workspaces" bug. The flat key keeps its historical name so an existing
 // choice survives the update.
-const $sidebarFlatAgentsGrouped = persistentAtom(SIDEBAR_AGENTS_GROUPED_STORAGE_KEY, false, Codecs.bool)
+const $sidebarFlatAgentsGrouped = persistentAtom(
+  SIDEBAR_AGENTS_GROUPED_STORAGE_KEY,
+  SIDEBAR_DEFAULT_AGENTS_GROUPED,
+  Codecs.bool
+)
 
 const $sidebarAllProfilesAgentsGrouped = persistentAtom(
   SIDEBAR_ALL_PROFILES_AGENTS_GROUPED_STORAGE_KEY,
-  false,
+  SIDEBAR_DEFAULT_AGENTS_GROUPED,
   Codecs.bool
 )
 
@@ -269,9 +283,10 @@ export const $sidebarAgentsGrouped: ReadableAtom<boolean> = computed(
   (showAll, flat, allProfiles) => (showAll ? allProfiles : flat)
 )
 
-/** How the recents list is divided. `date` is the sidebar's long-standing
- *  default (Today / Yesterday / Last week dividers). `profile` only means
- *  anything while the sidebar is showing every profile at once. */
+/** How the recents list is divided. `project` ships as the default (OpenCode-
+ *  style project groups); `date` keeps the chronological Today / Yesterday /
+ *  Last week dividers. `profile` only means anything while the sidebar is
+ *  showing every profile at once. */
 export const SIDEBAR_GROUPING_ORDER = ['date', 'project', 'status', 'profile'] as const
 /** Derived from the order so a new grouping cannot exist without a slot in the
  *  filter menu and the `view.cycleSidebarGrouping` keybind, which both walk it. */
@@ -315,18 +330,17 @@ const $sidebarFlatGrouping = persistentAtom<SidebarGrouping>(
 
 // All-profiles keeps its own grouping: `profile` only means anything there, and
 // a shared atom would either drag it into a scope where it means nothing or
-// reset the choice every time the user flips the rail. Both scopes still ship
-// by day — grouping by owner is something you go and pick.
+// reset the choice every time the user flips the rail. These atoms only hold
+// the fallback grouping used after leaving the default project view.
 const $sidebarAllProfilesGrouping = persistentAtom<SidebarGrouping>(
   SIDEBAR_ALL_PROFILES_GROUPING_STORAGE_KEY,
   'date',
   oneOf(['date', 'profile', 'status'], 'date')
 )
 
-// The sidebar as it ships. Declared once so the atoms below, "Reset to
-// defaults" and the "has this view been customized?" check can't drift apart —
-// they used to inline the same literals in three places.
-const SIDEBAR_DEFAULT_GROUPING: SidebarGrouping = 'date'
+// The sidebar's remaining shipped defaults. Declared once so the atoms below,
+// "Reset to defaults" and the "has this view been customized?" check can't drift
+// apart — they used to inline the same literals in three places.
 const SIDEBAR_DEFAULT_ORDERING: SidebarOrdering = 'updated'
 const SIDEBAR_DEFAULT_ROW_META: SidebarRowMeta[] = ['preview', 'updated']
 
@@ -945,11 +959,12 @@ export function resetSidebarView() {
   setSidebarGrouping(SIDEBAR_DEFAULT_GROUPING)
   // Both scopes, not just the one on screen: each keeps its own grouping (and
   // its own Project flag), so a reset that left the other customized would
-  // hand it back on the next flip.
-  $sidebarFlatGrouping.set(SIDEBAR_DEFAULT_GROUPING)
-  $sidebarAllProfilesGrouping.set(SIDEBAR_DEFAULT_GROUPING)
-  $sidebarFlatAgentsGrouped.set(false)
-  $sidebarAllProfilesAgentsGrouped.set(false)
+  // hand it back on the next flip. The fallback grouping codecs cannot hold
+  // 'project', so they reset to their own valid default there.
+  $sidebarFlatGrouping.set(SIDEBAR_DEFAULT_FALLBACK_GROUPING)
+  $sidebarAllProfilesGrouping.set(SIDEBAR_DEFAULT_FALLBACK_GROUPING)
+  $sidebarFlatAgentsGrouped.set(SIDEBAR_DEFAULT_AGENTS_GROUPED)
+  $sidebarAllProfilesAgentsGrouped.set(SIDEBAR_DEFAULT_AGENTS_GROUPED)
   setSidebarOrdering(SIDEBAR_DEFAULT_ORDERING)
   $sidebarRowMeta.set(SIDEBAR_DEFAULT_ROW_META)
   $sidebarCardRows.set(false)

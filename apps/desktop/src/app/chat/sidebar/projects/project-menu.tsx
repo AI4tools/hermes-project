@@ -50,12 +50,14 @@ function useProjectActions({
   project,
   isActive,
   scoped,
-  onExitScope
+  onExitScope,
+  onOpen
 }: {
   project: SidebarProjectTree
   isActive: boolean
   scoped: boolean
   onExitScope?: () => void
+  onOpen?: () => void
 }) {
   const { t } = useI18n()
   const p = t.sidebar.projects
@@ -90,6 +92,10 @@ function useProjectActions({
       onExitScope?.()
     }
   }
+
+  const openItem: ActionItemSpec | null = onOpen
+    ? { icon: 'arrow-right', key: 'open', label: p.enter(project.label), onSelect: () => onOpen() }
+    : null
 
   // Rename / add folder / set active — explicit projects only (auto ones lack a
   // materialized record). Appearance is handled per-surface (popover vs submenu)
@@ -163,7 +169,7 @@ function useProjectActions({
     />
   )
 
-  return { confirmDialog, dangerItem, identityItems, pathItems }
+  return { confirmDialog, dangerItem, identityItems, openItem, pathItems }
 }
 
 // Per-project actions. The kebab keeps its row-anchored Appearance popover; the
@@ -174,6 +180,7 @@ export function ProjectMenu({
   isActive,
   scoped = false,
   onExitScope,
+  onOpen,
   anchorRef
 }: {
   project: SidebarProjectTree
@@ -182,6 +189,7 @@ export function ProjectMenu({
   // now-defunct scope.
   scoped?: boolean
   onExitScope?: () => void
+  onOpen?: () => void
   // Anchor the appearance popover to the whole row instead of the kebab, so it
   // opens flush against the sidebar's content-facing edge — otherwise a
   // right-side sidebar drags the picker across the entire panel (the kebab
@@ -195,9 +203,10 @@ export function ProjectMenu({
   // when the panes are flipped (sidebar on the right).
   const panesFlipped = useStore($panesFlipped)
 
-  const { confirmDialog, dangerItem, identityItems, pathItems } = useProjectActions({
+  const { confirmDialog, dangerItem, identityItems, openItem, pathItems } = useProjectActions({
     isActive,
     onExitScope,
+    onOpen,
     project,
     scoped
   })
@@ -260,6 +269,12 @@ export function ProjectMenu({
           onCloseAutoFocus={event => event.preventDefault()}
           sideOffset={6}
         >
+          {openItem && (
+            <>
+              {renderActionItem(DROPDOWN_KIT, openItem)}
+              <DropdownMenuSeparator />
+            </>
+          )}
           {project.isAuto ? (
             // Inherited (auto) repos can still be themed — the change adopts the
             // repo as a real project. Rename / add-folder / set-active stay out
@@ -308,6 +323,7 @@ interface ProjectContextMenuProps {
   isActive: boolean
   scoped?: boolean
   onExitScope?: () => void
+  onOpen?: () => void
   children: React.ReactNode
 }
 
@@ -319,14 +335,16 @@ export function ProjectContextMenu({
   isActive,
   scoped = false,
   onExitScope,
+  onOpen,
   children
 }: ProjectContextMenuProps) {
   const { t } = useI18n()
   const p = t.sidebar.projects
 
-  const { confirmDialog, dangerItem, identityItems, pathItems } = useProjectActions({
+  const { confirmDialog, dangerItem, identityItems, openItem, pathItems } = useProjectActions({
     isActive,
     onExitScope,
+    onOpen,
     project,
     scoped
   })
@@ -339,6 +357,12 @@ export function ProjectContextMenu({
 
   const items = (kit: MenuKit) => (
     <>
+      {openItem && (
+        <>
+          {renderActionItem(kit, openItem)}
+          <kit.Separator />
+        </>
+      )}
       {identityItems.map(item => renderActionItem(kit, item))}
       {canTheme && (
         <kit.Sub>

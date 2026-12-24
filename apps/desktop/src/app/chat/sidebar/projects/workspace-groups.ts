@@ -34,7 +34,7 @@ export interface SidebarSessionGroup {
   // skip it (#61362). Absent (undefined) on lanes from older backends — treat
   // missing as git, matching the historical behavior.
   isGit?: boolean
-  mode?: 'profile' | 'source' | 'workspace'
+  mode?: 'gateway' | 'profile' | 'source' | 'workspace'
   sourceId?: string
   // Exact owner for gateway/profile sidebar sections; absent for workspace lanes.
   connectionId?: null | string

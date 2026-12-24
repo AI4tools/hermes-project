@@ -2,6 +2,10 @@ import type { SessionInfo } from '@/types/hermes'
 
 export interface SidebarSessionEntry {
   branchStem?: string
+  /** True when this row is a branch parent that has nested children. */
+  hasBranches?: boolean
+  /** True when the parent's branch subtree is folded (children hidden). */
+  branchCollapsed?: boolean
   session: SessionInfo
 }
 
@@ -13,6 +17,8 @@ export interface FlattenSessionsOptions {
    * their parent; sibling branches stay ordered by their own recency.
    */
   preserveOrder?: boolean
+  /** Resolve whether a branch parent's children are folded out of the list. */
+  isBranchCollapsed?: (session: SessionInfo) => boolean
 }
 
 const recency = (session: SessionInfo): number => session.last_active || session.started_at || 0
@@ -173,16 +179,50 @@ export function flattenSessionsWithBranches(
   const out: SidebarSessionEntry[] = []
   const seen = new Set<string>()
 
+  const markSubtreeSeen = (children: readonly SessionInfo[]) => {
+    for (const child of children) {
+      if (seen.has(child.id)) {
+        continue
+      }
+
+      seen.add(child.id)
+      const grandchildren = childrenByParent.get(child.id)
+
+      if (grandchildren?.length) {
+        markSubtreeSeen(grandchildren)
+      }
+    }
+  }
+
   const emit = (session: SessionInfo, branchStem?: string) => {
     if (seen.has(session.id)) {
       return
     }
 
     seen.add(session.id)
-    out.push(branchStem ? { branchStem, session } : { session })
+    const children = childrenByParent.get(session.id) ?? []
+    const hasBranches = children.length > 0
+    const collapsed = hasBranches && Boolean(options.isBranchCollapsed?.(session))
 
-    const children = childrenByParent.get(session.id)
-    children?.forEach((child, index) => emit(child, index === children.length - 1 ? '└─ ' : '├─ '))
+    out.push({
+      ...(branchStem ? { branchStem } : {}),
+      ...(hasBranches ? { branchCollapsed: collapsed, hasBranches: true } : {}),
+      session
+    })
+
+    if (!hasBranches) {
+      return
+    }
+
+    if (collapsed) {
+      // A folded parent hides its whole subtree: mark every descendant seen so
+      // the trailing sweep below does not re-append hidden rows at the top level.
+      markSubtreeSeen(children)
+
+      return
+    }
+
+    children.forEach((child, index) => emit(child, index === children.length - 1 ? '└─ ' : '├─ '))
   }
 
   const roots = sessions.filter(session => !nestedIds.has(session.id)).map((session, index) => ({ index, session }))

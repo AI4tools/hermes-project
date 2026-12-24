@@ -27,6 +27,7 @@ import {
   listGroupNodeId,
   toggleWorkspaceNodeCollapsed
 } from '@/store/layout'
+import { $collapsedBranchIds, isBranchCollapsed, toggleBranchCollapsed } from '@/store/branch-collapse'
 import type { AgentProfileRoute } from '@/store/profile'
 import { sessionPinId } from '@/store/session'
 import { $sessionDotStateById, hasLiveTurn } from '@/store/session-dot-state'
@@ -254,9 +255,16 @@ export function SidebarSessionsSection({
   const statusDividerLabels = t.sidebar.statusDivider
   const dotStates = useStore($sessionDotStateById)
   const nodeOpen = useStore($sidebarWorkspaceNodeOpen)
+  const collapsedBranchIds = useStore($collapsedBranchIds)
+  const isCollapsedBranch = useCallback(
+    (session: SessionInfo) => isBranchCollapsed(session, collapsedBranchIds),
+    [collapsedBranchIds]
+  )
   const isListGroupOpen = useCallback((key: string) => nodeOpen[listGroupNodeId(key)] ?? true, [nodeOpen])
   const sectionOpen = collapsible ? open : true
-  const hasGroupedSessions = Boolean(groups?.some(group => group.sessions.length > 0 || group.mode === 'profile'))
+  const hasGroupedSessions = Boolean(
+    groups?.some(group => group.sessions.length > 0 || group.mode === 'profile' || group.mode === 'gateway')
+  )
   // A defined project list is itself content (even an empty project should
   // render as a drill-in row so the user can see it exists).
   const hasProjectOverview = Boolean(projectOverview?.length)
@@ -278,21 +286,30 @@ export function SidebarSessionsSection({
   // recency sort — the drag order is layered on per date group below, so the
   // buckets stay truthful and a reorder never costs the list its dividers.
   const displayEntries = useMemo(
-    () => flattenSessionsWithBranches(sessions, { preserveOrder }),
-    [sessions, preserveOrder]
+    () => flattenSessionsWithBranches(sessions, { isBranchCollapsed: isCollapsedBranch, preserveOrder }),
+    [isCollapsedBranch, preserveOrder, sessions]
   )
 
   const renderRow = useCallback(
-    (session: SessionInfo, draggable: boolean, branchStem?: string) => {
+    (
+      session: SessionInfo,
+      draggable: boolean,
+      branchStem?: string,
+      hasBranches?: boolean,
+      branchCollapsed?: boolean
+    ) => {
       const rowProps = {
+        branchCollapsed,
         branchStem,
         card,
+        hasBranches,
         isPinned: pinned,
         isSelected: session.id === activeSessionId,
         onArchive: () => onArchiveSession(session.id, session),
         onBranch: onBranchSession ? () => onBranchSession(session.id, session.profile) : undefined,
         onDelete: () => onDeleteSession(session.id),
         onPin: () => onTogglePin(sessionPinId(session)),
+        onToggleBranches: hasBranches ? () => toggleBranchCollapsed(session) : undefined,
         onToggleUnread: () => onToggleUnread(session.id),
         onResume: () => onResumeSession(session.id, session),
         reorderable: draggable && !branchStem,
@@ -364,7 +381,13 @@ export function SidebarSessionsSection({
   const renderListRow = useCallback(
     (row: SidebarListRow, draggable: boolean, action?: React.ReactNode) => {
       if (row.kind === 'session') {
-        return renderRow(row.entry.session, draggable, row.entry.branchStem)
+        return renderRow(
+          row.entry.session,
+          draggable,
+          row.entry.branchStem,
+          row.entry.hasBranches,
+          row.entry.branchCollapsed
+        )
       }
 
       const label = 'label' in row ? row.label : sessionBucketLabel(row.bucket, dividerLabels)
@@ -389,8 +412,11 @@ export function SidebarSessionsSection({
   // Sessions inside repos/worktrees are date-ordered and static.
   const renderRows = useCallback(
     (items: SessionInfo[]) =>
-      flattenSessionsWithBranches(items).map(({ branchStem, session }) => renderRow(session, false, branchStem)),
-    [renderRow]
+      flattenSessionsWithBranches(items, { isBranchCollapsed: isCollapsedBranch }).map(
+        ({ branchCollapsed, branchStem, hasBranches, session }) =>
+          renderRow(session, false, branchStem, hasBranches, branchCollapsed)
+      ),
+    [isCollapsedBranch, renderRow]
   )
 
   // Limit complete groups, not sessions, so a burst and its branches stay
@@ -398,7 +424,7 @@ export function SidebarSessionsSection({
   const renderPreviewRows = useCallback(
     (items: SessionInfo[], projectId: string) => {
       const rows = groupEntriesByRecency(
-        flattenSessionsWithBranches(items),
+        flattenSessionsWithBranches(items, { isBranchCollapsed: isCollapsedBranch }),
         undefined,
         undefined,
         showAllSessions ? Infinity : 2
@@ -408,7 +434,7 @@ export function SidebarSessionsSection({
 
       return hideCollapsedGroupRows(ordered, isListGroupOpen).map(row => renderListRow(row, false))
     },
-    [isListGroupOpen, manualOrderIds, renderListRow, showAllSessions]
+    [isCollapsedBranch, isListGroupOpen, manualOrderIds, renderListRow, showAllSessions]
   )
 
   // Same as `renderRows`, but with date dividers folded in — used for
@@ -416,13 +442,13 @@ export function SidebarSessionsSection({
   // chronologically, matching the flat recents list.
   const renderRowsDated = useCallback(
     (items: SessionInfo[]) => {
-      const entries = flattenSessionsWithBranches(items)
+      const entries = flattenSessionsWithBranches(items, { isBranchCollapsed: isCollapsedBranch })
 
       const rows = grouping === 'date' ? groupEntriesByRecency(entries) : toSessionRows(entries)
 
       return hideCollapsedGroupRows(rows, isListGroupOpen).map(row => renderListRow(row, false))
     },
-    [grouping, isListGroupOpen, renderListRow]
+    [grouping, isCollapsedBranch, isListGroupOpen, renderListRow]
   )
 
   // Flat recents as list rows: grouped by recency when enabled, plain otherwise.
@@ -570,6 +596,16 @@ export function SidebarSessionsSection({
     inner = (
       <GatewayProfileGroups
         embedded={embeddedGroups}
+        groups={groups}
+        onNewSessionSplit={onNewSessionSplit}
+        renderRows={renderRows}
+        sensors={dndSensors}
+      />
+    )
+  } else if (groups?.length && groups.every(group => group.mode === 'gateway')) {
+    inner = (
+      <GatewayProfileGroups
+        gatewayOnly
         groups={groups}
         onNewSessionSplit={onNewSessionSplit}
         renderRows={renderRows}

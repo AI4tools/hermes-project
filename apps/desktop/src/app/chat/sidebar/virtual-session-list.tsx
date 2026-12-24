@@ -10,6 +10,7 @@ import { useI18n } from '@/i18n'
 import { type SidebarListRow } from '@/lib/session-date-groups'
 import { sessionBucketLabel } from '@/lib/time'
 import { cn } from '@/lib/utils'
+import { toggleBranchCollapsed } from '@/store/branch-collapse'
 import { sessionPinId } from '@/store/session'
 import { $sessionListDensity } from '@/store/session-list-density'
 
@@ -18,8 +19,10 @@ import { SidebarSessionRow } from './session-row'
 import { SESSION_CARD_ROW_ESTIMATE_PX, sessionRowEstimate } from './session-row-details'
 
 interface SessionRowCommonProps {
+  branchCollapsed?: boolean
   branchStem?: string
   card?: boolean
+  hasBranches?: boolean
   isPinned: boolean
   isSelected: boolean
   unread: boolean
@@ -27,6 +30,7 @@ interface SessionRowCommonProps {
   onBranch?: () => void
   onDelete: () => void
   onPin: () => void
+  onToggleBranches?: () => void
   onToggleUnread: () => void
   onResume: () => void
   reorderable?: boolean
@@ -158,18 +162,21 @@ export const VirtualSessionList: FC<VirtualSessionListProps> = ({
       )
     }
 
-    const { branchStem, session } = row.entry
+    const { branchCollapsed, branchStem, hasBranches, session } = row.entry
     const reorderable = sortable && !branchStem
 
     const commonProps: SessionRowCommonProps = {
+      branchCollapsed,
       branchStem,
       card,
+      hasBranches,
       isPinned: pinned,
       isSelected: session.id === activeSessionId,
       onArchive: () => onArchiveSession(session.id, session),
       onBranch: onBranchSession ? () => onBranchSession(session.id, session.profile) : undefined,
       onDelete: () => onDeleteSession(session.id),
       onPin: () => onTogglePin(sessionPinId(session)),
+      onToggleBranches: hasBranches ? () => toggleBranchCollapsed(session) : undefined,
       onToggleUnread: () => onToggleUnread(session.id),
       onResume: () => onResumeSession(session.id, session),
       reorderable,

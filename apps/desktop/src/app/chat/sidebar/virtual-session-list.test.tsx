@@ -1,8 +1,9 @@
-import { cleanup, render } from '@testing-library/react'
+import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { SessionInfo } from '@/hermes'
 import type { SidebarListRow } from '@/lib/session-date-groups'
+import { $collapsedBranchIds } from '@/store/branch-collapse'
 import { $sessionListDensity } from '@/store/session-list-density'
 
 import { SESSION_CARD_ROW_ESTIMATE_PX, sessionRowEstimate } from './session-row-details'
@@ -15,10 +16,11 @@ import { VirtualSessionList } from './virtual-session-list'
 // heights in place (#88473).
 const measureSpy = vi.fn()
 let estimateSize: (index: number) => number = () => 0
+let virtualItems: { index: number; start: number }[] = []
 
 const stableVirtualizer = {
   measure: (...args: []) => measureSpy(...args),
-  getVirtualItems: () => [],
+  getVirtualItems: () => virtualItems,
   getTotalSize: () => 0,
   measureElement: vi.fn()
 }
@@ -32,7 +34,16 @@ vi.mock('@tanstack/react-virtual', () => ({
 }))
 
 vi.mock('./chrome', () => ({ SidebarDateDivider: () => null }))
-vi.mock('./session-row', () => ({ SidebarSessionRow: () => null }))
+
+const rowPropsLog = vi.hoisted(() => [] as Record<string, unknown>[])
+
+vi.mock('./session-row', () => ({
+  SidebarSessionRow: (props: Record<string, unknown>) => {
+    rowPropsLog.push(props)
+
+    return null
+  }
+}))
 
 vi.mock('@/i18n', () => ({
   useI18n: () => ({ t: { sidebar: { dateDivider: {} } } })
@@ -66,11 +77,15 @@ function renderList(props: Partial<Parameters<typeof VirtualSessionList>[0]> = {
 describe('VirtualSessionList row measurement', () => {
   beforeEach(() => {
     measureSpy.mockClear()
+    rowPropsLog.length = 0
+    virtualItems = []
     $sessionListDensity.set('compact')
   })
 
   afterEach(() => {
     cleanup()
+    virtualItems = []
+    $collapsedBranchIds.set([])
   })
 
   it('re-measures when the density changes', () => {
@@ -120,5 +135,41 @@ describe('VirtualSessionList row measurement', () => {
     expect(SESSION_CARD_ROW_ESTIMATE_PX).toBeGreaterThanOrEqual(
       sessionRowEstimate('detailed') + onePreviewLine + oneTitleLine
     )
+  })
+
+  it('forwards branch collapse state and wires the toggle to the store', () => {
+    virtualItems = [
+      { index: 0, start: 0 },
+      { index: 1, start: 0 },
+      { index: 2, start: 0 }
+    ]
+
+    const parent = session('parent')
+    const branch = { ...session('branch'), _branched_from: 'parent' }
+    const branchRows: SidebarListRow[] = [
+      { entry: { branchCollapsed: false, hasBranches: true, session: parent }, kind: 'session' },
+      { entry: { branchStem: '└─ ', session: branch }, kind: 'session' },
+      { entry: { session: session('leaf') }, kind: 'session' }
+    ]
+
+    renderList({ rows: branchRows })
+
+    const parentProps = rowPropsLog.at(-3) as Record<string, unknown>
+
+    expect(parentProps.hasBranches).toBe(true)
+    expect(parentProps.branchCollapsed).toBe(false)
+    expect(typeof parentProps.onToggleBranches).toBe('function')
+
+    act(() => {
+      ;(parentProps.onToggleBranches as () => void)()
+    })
+
+    expect($collapsedBranchIds.get()).toEqual(['parent'])
+
+    const branchProps = rowPropsLog.at(-2) as Record<string, unknown>
+    const leafProps = rowPropsLog.at(-1) as Record<string, unknown>
+
+    expect(branchProps.onToggleBranches).toBeUndefined()
+    expect(leafProps.onToggleBranches).toBeUndefined()
   })
 })

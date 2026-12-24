@@ -3,6 +3,7 @@ import type * as React from 'react'
 import { useRef, useState } from 'react'
 
 import { type NewSessionSplitHandler, startNewSessionDrag } from '@/app/chat/new-session-drag'
+import { AvatarChip } from '@/components/ui/avatar-chip'
 import { Codicon } from '@/components/ui/codicon'
 import { Tip } from '@/components/ui/tooltip'
 import type { SessionInfo } from '@/hermes'
@@ -39,12 +40,10 @@ import { ProjectContextMenu, ProjectMenu } from './project-menu'
 import { excludeProjectSessions, type SidebarProjectTree } from './workspace-groups'
 import { WorkspaceAddButton, WorkspaceShowMoreRow } from './workspace-header'
 
-// A bare color dot (no icon) or an icon glyph — tinted by `color` when set, else
-// the lead's default tertiary. The glyph wrapper centers + caps size either way.
-// Auto-discovered repos (git lanes Desktop found by scanning disk, not rows in
-// projects.db) get the `repo` glyph so a glance tells explicit projects
-// (`folder-library`) apart from incidental disk/session findings.
-export function projectIcon({ color, icon, isAuto, isNoProject }: SidebarProjectTree) {
+// A bare color dot (no icon), a custom Codicon tinted by `color` when set, or an
+// OpenCode-style first-letter square for every project without a custom icon
+// (explicit, auto-discovered, and the Home/no-project bucket alike).
+export function projectIcon({ color, icon, label }: SidebarProjectTree) {
   if (color && !icon) {
     return (
       <SidebarRowLeadGlyph>
@@ -53,12 +52,25 @@ export function projectIcon({ color, icon, isAuto, isNoProject }: SidebarProject
     )
   }
 
+  if (icon) {
+    return (
+      <SidebarRowLeadGlyph style={color ? { color } : undefined}>
+        <Codicon name={icon} size={SIDEBAR_LEAD_ICON_SIZE} />
+      </SidebarRowLeadGlyph>
+    )
+  }
+
+  const letter = label.trim().charAt(0)
+
   return (
-    <SidebarRowLeadGlyph style={color ? { color } : undefined}>
-      <Codicon
-        name={icon || (isNoProject ? 'home' : isAuto ? 'repo' : 'folder-library')}
-        size={SIDEBAR_LEAD_ICON_SIZE}
-      />
+    <SidebarRowLeadGlyph>
+      {letter && (
+        <AvatarChip
+          aria-hidden="true"
+          className="size-3.5 rounded-[4px] text-[0.5625rem] leading-none"
+          name={letter}
+        />
+      )}
     </SidebarRowLeadGlyph>
   )
 }
@@ -190,21 +202,31 @@ export function ProjectOverviewRow({
     <SidebarRowLead>{projectIcon(project)}</SidebarRowLead>
   )
 
+  const toggleable = preview.length > 0
   const labelLink = (
     <SidebarRowLink
+      aria-expanded={toggleable ? open : undefined}
       // The glyph is aria-hidden and the tooltip only speaks on hover, so the
-      // link's own name carries the auto cue — screen readers get it too.
+      // link's own name carries the auto cue — screen readers get it too. A
+      // toggleable label drops the verbose enter hint (its visible text is the
+      // name; the caret already announces the toggle), while an empty project
+      // keeps it since clicking drills in instead.
       aria-label={
         project.isAuto
-          ? `${s.projects.enter(project.label)} (${s.projects.autoDiscovered})`
-          : s.projects.enter(project.label)
+          ? toggleable
+            ? `${project.label} (${s.projects.autoDiscovered})`
+            : `${s.projects.enter(project.label)} (${s.projects.autoDiscovered})`
+          : toggleable
+            ? undefined
+            : s.projects.enter(project.label)
       }
       labelClassName={cn('hover:text-foreground hover:underline', isActive && 'text-foreground')}
-      onClick={() => onEnter?.(project.id)}
+      onClick={() => (toggleable ? toggleOpen() : onEnter?.(project.id))}
     >
       {project.label}
     </SidebarRowLink>
   )
+  const openProject = onEnter ? () => onEnter(project.id) : undefined
 
   const shell = (
     <SidebarGroupRow
@@ -214,7 +236,9 @@ export function ProjectOverviewRow({
               delete — but it still starts sessions: a null path is the "no
               folder" chat. New session sits outermost: it's the one you reach
               for. */}
-          {!project.isNoProject && <ProjectMenu anchorRef={rowRef} isActive={isActive} project={project} />}
+          {!project.isNoProject && (
+            <ProjectMenu anchorRef={rowRef} isActive={isActive} onOpen={openProject} project={project} />
+          )}
           {onNewSession && (
             <WorkspaceAddButton
               label={s.newSessionIn(project.label)}
@@ -269,7 +293,7 @@ export function ProjectOverviewRow({
       }}
       ref={rowRef}
       toggle={
-        preview.length > 0
+        toggleable
           ? { ariaLabel: s.projects.toggle(project.label, !open), onToggle: toggleOpen, open }
           : undefined
       }
@@ -298,7 +322,7 @@ export function ProjectOverviewRow({
       {project.isNoProject ? (
         shell
       ) : (
-        <ProjectContextMenu isActive={isActive} project={project}>
+        <ProjectContextMenu isActive={isActive} onOpen={openProject} project={project}>
           {shell}
         </ProjectContextMenu>
       )}

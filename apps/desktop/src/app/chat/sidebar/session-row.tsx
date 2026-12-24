@@ -1,6 +1,6 @@
 import { compactNumber } from '@hermes/shared'
 import { useStore } from '@nanostores/react'
-import { memo } from 'react'
+import { memo, useEffect } from 'react'
 import type * as React from 'react'
 
 import { PrTag } from '@/app/chat/pr-tag'
@@ -61,6 +61,10 @@ interface SidebarSessionRowProps extends React.ComponentProps<'div'> {
   session: SessionInfo
   /** TUI-style tree stem for branched sessions (`└─ ` / `├─ `). */
   branchStem?: string
+  /** The row is a branch parent with nested children. */
+  hasBranches?: boolean
+  branchCollapsed?: boolean
+  onToggleBranches?: () => void
   isPinned: boolean
   isSelected: boolean
   /** Backend-derived read state — same value the dot paints. */
@@ -128,6 +132,9 @@ function formatAge(seconds: number, r: Translations['sidebar']['row']): string {
 function SidebarSessionRowImpl({
   session,
   branchStem,
+  hasBranches = false,
+  branchCollapsed = false,
+  onToggleBranches,
   isPinned,
   isSelected,
   unread,
@@ -184,6 +191,34 @@ function SidebarSessionRowImpl({
   // it reaches all four row render paths at once, the set only changes when a
   // tile opens or closes, and the boolean bails every unaffected row out.
   const openUnfocused = useStoreSelector($openStoredSessionIds, open => !isSelected && open.has(session.id))
+
+  // `x` on the selected row archives it (non-destructive: the session keeps its
+  // messages and can be restored from Archived). Never fires while a text field
+  // owns the keystroke.
+  useEffect(() => {
+    if (!isSelected) {
+      return
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'x' || event.metaKey || event.ctrlKey || event.altKey) {
+        return
+      }
+
+      const target = event.target as HTMLElement | null
+
+      if (target?.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]')) {
+        return
+      }
+
+      event.preventDefault()
+      onArchive()
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [isSelected, onArchive])
   const totalTokens = session.input_tokens + session.output_tokens
   const cost = sessionCostUsd(session)
 
@@ -325,43 +360,68 @@ function SidebarSessionRowImpl({
           {node}
         </span>
       ))}
-      <SessionActionsMenu
-        archived={Boolean(session.archived)}
-        onArchive={onArchive}
-        onBranch={onBranch}
-        onDelete={onDelete}
-        onPin={onPin}
-        onToggleUnread={onToggleUnread}
-        pinned={isPinned}
-        profile={session.profile}
-        sessionId={session.id}
-        title={title}
-        unread={unread}
-      >
+      <span className={cn('flex items-center gap-1', trailing.length > 0 && 'absolute right-0')}>
         <Button
-          aria-label={r.sessionActions}
-          className={cn(
-            'size-5 rounded-[4px] bg-transparent text-transparent transition-colors duration-100 hover:bg-(--ui-control-active-background) hover:text-foreground focus-visible:bg-(--ui-control-active-background) focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[state=open]:bg-(--ui-control-active-background) data-[state=open]:text-foreground group-hover:text-(--ui-text-tertiary) [&_svg]:size-3.5!',
-            trailing.length > 0 && 'absolute right-0',
-            pr && KEBAB_YIELDS
-          )}
-          data-session-actions
+          aria-label={t.common.close}
+          className="size-5 rounded-[4px] bg-transparent text-transparent transition-colors duration-100 hover:bg-(--ui-control-active-background) hover:text-foreground focus-visible:bg-(--ui-control-active-background) focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring group-hover:text-(--ui-text-tertiary) [&_svg]:size-3"
+          data-session-close
+          onClick={event => {
+            event.preventDefault()
+            event.stopPropagation()
+            triggerHaptic('selection')
+            onArchive()
+          }}
+          onPointerDown={event => {
+            event.stopPropagation()
+          }}
           size="icon"
+          title={t.common.close}
+          type="button"
           variant="ghost"
         >
-          <Codicon name="kebab-vertical" size="0.875rem" />
+          <Codicon name="close" size="0.75rem" />
         </Button>
-      </SessionActionsMenu>
+        <SessionActionsMenu
+          archived={Boolean(session.archived)}
+          branchCollapsed={branchCollapsed}
+          onArchive={onArchive}
+          onBranch={onBranch}
+          onDelete={onDelete}
+          onPin={onPin}
+          onToggleBranches={hasBranches ? onToggleBranches : undefined}
+          onToggleUnread={onToggleUnread}
+          pinned={isPinned}
+          profile={session.profile}
+          sessionId={session.id}
+          title={title}
+          unread={unread}
+        >
+          <Button
+            aria-label={r.sessionActions}
+            className={cn(
+              'size-5 rounded-[4px] bg-transparent text-transparent transition-colors duration-100 hover:bg-(--ui-control-active-background) hover:text-foreground focus-visible:bg-(--ui-control-active-background) focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[state=open]:bg-(--ui-control-active-background) data-[state=open]:text-foreground group-hover:text-(--ui-text-tertiary) [&_svg]:size-3.5!',
+              pr && KEBAB_YIELDS
+            )}
+            data-session-actions
+            size="icon"
+            variant="ghost"
+          >
+            <Codicon name="kebab-vertical" size="0.875rem" />
+          </Button>
+        </SessionActionsMenu>
+      </span>
     </div>
   )
 
   return (
     <SessionContextMenu
       archived={Boolean(session.archived)}
+      branchCollapsed={branchCollapsed}
       onArchive={onArchive}
       onBranch={onBranch}
       onDelete={onDelete}
       onPin={onPin}
+      onToggleBranches={hasBranches ? onToggleBranches : undefined}
       onToggleUnread={onToggleUnread}
       pinned={isPinned}
       profile={session.profile}
@@ -430,7 +490,7 @@ function SidebarSessionRowImpl({
         style={style}
         {...rest}
       >
-        {showsRunningArc(dotState) && <span aria-hidden="true" className="arc-border arc-row" />}
+        {showsRunningArc(dotState) && <span aria-hidden="true" className="arc-row" />}
         {/* #38072 finding 3: the row's body is a DIV, not a button — the
             reorder grabber (dnd-kit role="button" + tabIndex, kept for
             keyboard reorder, #83617) and the ⋯ trigger must be SIBLINGS of
@@ -677,6 +737,8 @@ function rowPropsEqual(a: SidebarSessionRowProps, b: SidebarSessionRowProps): bo
     a.isSelected === b.isSelected &&
     a.unread === b.unread &&
     a.branchStem === b.branchStem &&
+    a.hasBranches === b.hasBranches &&
+    a.branchCollapsed === b.branchCollapsed &&
     a.reorderable === b.reorderable &&
     a.dragging === b.dragging &&
     a.showProfile === b.showProfile &&
