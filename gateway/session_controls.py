@@ -750,17 +750,20 @@ class AuthorityConnection:
         # never re-lights DB-derived liveness with no new activity.
         self.authority.authorize(self.actor, ref, 'session:read')
         mounted = self.authority.sessions[ref.session_id].source
+        replay_from = replay_from if ref.session_id == requested else None
+        live_reconnect = reconnect and replay_from is not None
         # Only a local route has a stored creation policy to refresh; a platform lane's turns read the profile.
         if 'session:control' in self.actor.capabilities and getattr(mounted, 'platform', None) == Platform.LOCAL:
             # A client attaching (main's `hermes -c` was a new process) re-reads the config-derived settings
-            # (CFG-2); a snapshot poll on this attachment does not. Any open still adopts a frozen Bot Chat
-            # whose earlier open found it busy (Desktop's warm `session.activate` resumes on one connection).
+            # (CFG-2); a snapshot poll on this attachment or a live same-epoch reconnect does not. Any open
+            # still adopts a frozen Bot Chat whose earlier open found it busy (Desktop's warm
+            # `session.activate` resumes on one connection).
             from gateway.session_policy_refresh import refresh_resumed_policy
-            await refresh_resumed_policy(self.authority, ref, attached=ref.session_id in self.subscriptions)
+            await refresh_resumed_policy(
+                self.authority, ref, attached=(ref.session_id in self.subscriptions or live_reconnect))
         # ``omit_messages``: the client pages the transcript itself (Desktop over REST), so the attach reads no
         # compression lineage (a whole-lineage read here made every open of a long chat cost seconds).
         omit = params.get('omit_messages') is True
-        replay_from = replay_from if ref.session_id == requested else None
         # A client opening the session (not a poll on its attachment, not a reconnect): the open is queued
         # before the attach yields, so no turn another viewer submits meanwhile runs ahead of it.
         opening = None
@@ -779,10 +782,12 @@ class AuthorityConnection:
             if live.source is not None and live.source.platform == Platform.LOCAL:
                 from gateway.session_policy import policy_for_source, refresh_profile_hooks
                 policy = policy_for_source(self.authority.runner, live.source)
-                await asyncio.to_thread(refresh_profile_hooks, policy)
+                if not live_reconnect:
+                    await asyncio.to_thread(refresh_profile_hooks, policy)
                 if opening is not None:
                     opening.fire(policy, live.route)
-                info = await snapshot_info(self.authority, snapshot.handle.ref)
+                info = await snapshot_info(self.authority, snapshot.handle.ref,
+                                           live_reconnect=live_reconnect, resume=True)
         finally:
             if opening is not None:  # not fired (a refusal, a messaging lane, a history mount): nothing waits
                 opening.release()
